@@ -1,0 +1,49 @@
+@* Shows a warning when the API is not ready. Renders nothing while checking or when the API is OK. *@
+@implements IDisposable
+@inject ApiHealthService ApiHealth
+
+@if (isApiReady == false)
+{
+    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+        <span>
+            <strong>Serwer jest niedostępny.</strong>
+            Nie udało się połączyć z API, więc część funkcji nie będzie działać.
+        </span>
+        <button type="button" class="btn btn-sm btn-outline-dark" @onclick="CheckAsync" disabled="@isChecking">
+            @(isChecking ? "Sprawdzanie…" : "Spróbuj ponownie")
+        </button>
+    </div>
+}
+
+@code {
+    private readonly CancellationTokenSource disposalCts = new();
+
+    // null = not checked yet, true = ready, false = not ready
+    private bool? isApiReady;
+    private bool isChecking;
+
+    protected override Task OnInitializedAsync() => CheckAsync();
+
+    private async Task CheckAsync()
+    {
+        isChecking = true;
+        try
+        {
+            isApiReady = await ApiHealth.IsApiReadyAsync(disposalCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // User navigated away while the check was running.
+        }
+        finally
+        {
+            isChecking = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        disposalCts.Cancel();
+        disposalCts.Dispose();
+    }
+}
