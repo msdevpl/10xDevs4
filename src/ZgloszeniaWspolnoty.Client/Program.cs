@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 using ZgloszeniaWspolnoty.Client;
+using ZgloszeniaWspolnoty.Client.Services;
 
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
@@ -16,5 +17,6 @@ if (string.IsNullOrWhiteSpace(apiBaseAddress))
 }
 
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(apiBaseAddress) });
+builder.Services.AddScoped<ApiHealthService>();
 
 await builder.Build().RunAsync();
