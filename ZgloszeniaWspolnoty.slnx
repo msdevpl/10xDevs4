@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ZgloszeniaWspolnoty.Api/ZgloszeniaWspolnoty.Api.csproj" />
+    <Project Path="src/ZgloszeniaWspolnoty.Application/ZgloszeniaWspolnoty.Application.csproj" />
+    <Project Path="src/ZgloszeniaWspolnoty.Client/ZgloszeniaWspolnoty.Client.csproj" />
+    <Project Path="src/ZgloszeniaWspolnoty.Domain/ZgloszeniaWspolnoty.Domain.csproj" />
+    <Project Path="src/ZgloszeniaWspolnoty.Infrastructure/ZgloszeniaWspolnoty.Infrastructure.csproj" />
+    <Project Path="src/ZgloszeniaWspolnoty.Shared/ZgloszeniaWspolnoty.Shared.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ZgloszeniaWspolnoty.Api.IntegrationTests/ZgloszeniaWspolnoty.Api.IntegrationTests.csproj" />
+    <Project Path="tests/ZgloszeniaWspolnoty.Domain.Tests/ZgloszeniaWspolnoty.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

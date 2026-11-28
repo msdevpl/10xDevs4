@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ZgloszeniaWspolnoty.Application\ZgloszeniaWspolnoty.Application.csproj" />
+    <ProjectReference Include="..\ZgloszeniaWspolnoty.Infrastructure\ZgloszeniaWspolnoty.Infrastructure.csproj" />
+    <ProjectReference Include="..\ZgloszeniaWspolnoty.Shared\ZgloszeniaWspolnoty.Shared.csproj" />
+    <ProjectReference Include="..\ZgloszeniaWspolnoty.Client\ZgloszeniaWspolnoty.Client.csproj" />
+  </ItemGroup>
+
+</Project>
