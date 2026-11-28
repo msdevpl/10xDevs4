@@ -1,4 +1,4 @@
-namespace ZgloszeniaWspolnoty.Api;
+namespace ZgloszeniaWspolnoty.Shared;
 
 public class WeatherForecast
 {
