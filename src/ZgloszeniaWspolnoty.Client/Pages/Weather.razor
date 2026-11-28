@@ -8,9 +8,21 @@
 
 <p>This component demonstrates fetching data from the server.</p>
 
+<button type="button" class="btn btn-primary mb-3" @onclick="LoadForecastsAsync" disabled="@isLoading">
+    @(isLoading ? "Odświeżanie…" : "Odśwież")
+</button>
+
+@if (errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
 @if (forecasts == null)
 {
-    <p><em>Loading...</em></p>
+    @if (isLoading)
+    {
+        <p><em>Loading...</em></p>
+    }
 }
 else
 {
@@ -39,10 +51,29 @@ else
 
 @code {
     private WeatherForecast[]? forecasts;
+    private bool isLoading;
+    private string? errorMessage;
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => LoadForecastsAsync();
+
+    // Used both on first render and by the "Odśwież" button. While refreshing, the previous
+    // data stays visible; on failure it is kept too, with an error message above it.
+    private async Task LoadForecastsAsync()
     {
-        // Relative URL, resolved against ApiBaseAddress (see Program.cs).
-        forecasts = await Http.GetFromJsonAsync<WeatherForecast[]>("weatherforecast");
+        isLoading = true;
+        errorMessage = null;
+        try
+        {
+            // Relative URL, resolved against ApiBaseAddress (see Program.cs).
+            forecasts = await Http.GetFromJsonAsync<WeatherForecast[]>("weatherforecast");
+        }
+        catch (HttpRequestException)
+        {
+            errorMessage = "Nie udało się pobrać danych z API. Sprawdź, czy API działa, i spróbuj ponownie.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
     }
 }
