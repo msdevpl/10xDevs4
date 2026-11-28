@@ -1,0 +1,28 @@
+# Line endings: LF everywhere, on macOS and Windows alike.
+# Production runs in a Linux container, and both dev machines sync only via git,
+# so the repo stores LF and checks out LF regardless of core.autocrlf.
+* text=auto eol=lf
+
+# Scripts that must keep LF even if someone overrides the default above
+*.sh   text eol=lf
+
+# Windows-only scripts need CRLF to run correctly in cmd.exe
+*.cmd  text eol=crlf
+*.bat  text eol=crlf
+
+# Binary files: never touch their bytes
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.webp  binary
+*.pdf   binary
+*.zip   binary
+*.woff  binary
+*.woff2 binary
+*.ttf   binary
+*.eot   binary
+*.dll   binary
+*.exe   binary
+*.pfx   binary
