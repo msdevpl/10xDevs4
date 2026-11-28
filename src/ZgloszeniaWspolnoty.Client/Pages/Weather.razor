@@ -42,7 +42,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        // Relative URL: HttpClient.BaseAddress is the page's origin, which is the API host.
+        // Relative URL, resolved against ApiBaseAddress (see Program.cs).
         forecasts = await Http.GetFromJsonAsync<WeatherForecast[]>("weatherforecast");
     }
 }
