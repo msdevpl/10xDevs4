@@ -1,4 +1,4 @@
-namespace ZgloszeniaWspolnoty.Shared;
+namespace ZgloszeniaWspolnoty.Contracts;
 
 public class WeatherForecast
 {

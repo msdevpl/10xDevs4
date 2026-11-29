@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ZgloszeniaWspolnoty.Shared\ZgloszeniaWspolnoty.Shared.csproj" />
+    <ProjectReference Include="..\ZgloszeniaWspolnoty.Contracts\ZgloszeniaWspolnoty.Contracts.csproj" />
   </ItemGroup>
 
 </Project>
