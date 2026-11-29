@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using ZgloszeniaWspolnoty.Api.Weather;
-using ZgloszeniaWspolnoty.Shared;
+using ZgloszeniaWspolnoty.Contracts;
 
 namespace ZgloszeniaWspolnoty.Api.Controllers;
 

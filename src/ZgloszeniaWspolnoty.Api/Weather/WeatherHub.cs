@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.SignalR;
-using ZgloszeniaWspolnoty.Shared;
+using ZgloszeniaWspolnoty.Contracts;
 
 namespace ZgloszeniaWspolnoty.Api.Weather;
 

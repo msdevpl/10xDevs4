@@ -1,4 +1,4 @@
-namespace ZgloszeniaWspolnoty.Shared;
+namespace ZgloszeniaWspolnoty.Contracts;
 
 // SignalR contract for the weather hub: methods the API calls on connected clients.
 // Shared by both sides, so the method name and payload cannot drift.

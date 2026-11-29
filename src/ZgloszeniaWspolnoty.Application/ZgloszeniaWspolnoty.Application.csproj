@@ -2,7 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ZgloszeniaWspolnoty.Domain\ZgloszeniaWspolnoty.Domain.csproj" />
-    <ProjectReference Include="..\ZgloszeniaWspolnoty.Shared\ZgloszeniaWspolnoty.Shared.csproj" />
+    <ProjectReference Include="..\ZgloszeniaWspolnoty.Contracts\ZgloszeniaWspolnoty.Contracts.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

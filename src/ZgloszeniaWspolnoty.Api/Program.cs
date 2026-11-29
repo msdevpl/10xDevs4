@@ -1,5 +1,5 @@
 using ZgloszeniaWspolnoty.Api.Weather;
-using ZgloszeniaWspolnoty.Shared;
+using ZgloszeniaWspolnoty.Contracts;
 
 var builder = WebApplication.CreateBuilder(args);
 

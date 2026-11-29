@@ -5,7 +5,7 @@
     <Project Path="src/ZgloszeniaWspolnoty.Client/ZgloszeniaWspolnoty.Client.csproj" />
     <Project Path="src/ZgloszeniaWspolnoty.Domain/ZgloszeniaWspolnoty.Domain.csproj" />
     <Project Path="src/ZgloszeniaWspolnoty.Infrastructure/ZgloszeniaWspolnoty.Infrastructure.csproj" />
-    <Project Path="src/ZgloszeniaWspolnoty.Shared/ZgloszeniaWspolnoty.Shared.csproj" />
+    <Project Path="src/ZgloszeniaWspolnoty.Contracts/ZgloszeniaWspolnoty.Contracts.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ZgloszeniaWspolnoty.Api.IntegrationTests/ZgloszeniaWspolnoty.Api.IntegrationTests.csproj" />
