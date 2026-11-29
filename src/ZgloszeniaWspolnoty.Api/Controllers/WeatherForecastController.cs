@@ -1,5 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
-using ZgloszeniaWspolnoty.Shared;
+using ZgloszeniaWspolnoty.Contracts;
 
 namespace ZgloszeniaWspolnoty.Api.Controllers;
 
