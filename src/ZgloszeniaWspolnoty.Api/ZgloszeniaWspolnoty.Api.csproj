@@ -14,7 +14,6 @@
     <ProjectReference Include="..\ZgloszeniaWspolnoty.Application\ZgloszeniaWspolnoty.Application.csproj" />
     <ProjectReference Include="..\ZgloszeniaWspolnoty.Infrastructure\ZgloszeniaWspolnoty.Infrastructure.csproj" />
     <ProjectReference Include="..\ZgloszeniaWspolnoty.Contracts\ZgloszeniaWspolnoty.Contracts.csproj" />
-    <ProjectReference Include="..\ZgloszeniaWspolnoty.Client\ZgloszeniaWspolnoty.Client.csproj" />
   </ItemGroup>
 
 </Project>
