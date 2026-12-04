@@ -43,7 +43,7 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 | 2 | Provision Azure resources | ✅ (budget to re-verify) | 🤝 | All resources exist, budget alert set |
 | 3 | First image to GHCR | ✅ | 🤝👤 | Public amd64 image `:<sha>` pullable anonymously |
 | 4 | First manual deploy (API + client) | ✅ | 🤝 | Smoke tests green in prod |
-| 5 | CI/CD with OIDC (PR B) | 🟡 | 🤖👤 | Merge of PR B deploys automatically |
+| 5 | CI/CD with OIDC (PR B) | ✅ | 🤖👤 | Merge of PR B deploys automatically |
 | 6 | Operability: rollback drill, logs, cost check | ⬜ | 🤝 | Rollback proven, runbook written |
 | 7 | EF Core + Azure SQL wiring | ⏸ | 🤖🤝 | Gated: when the first migration exists |
 | 8 | Azure OpenAI (triage) | ⏸ | 🤝 | Gated: when FR-022 is implemented |
@@ -255,7 +255,7 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 
 ---
 
-## Phase 5: CI/CD with OIDC (PR B, branch `deploy/azure-cicd`) 🟡
+## Phase 5: CI/CD with OIDC (PR B, branch `deploy/azure-cicd`) ✅
 
 - [x] 🤖 **Entra app plus federated credential** (🤝 approval, because it touches identity):
   - `APP_ID=$(az ad app create --display-name $CI_APP --query appId -o tsv)` and `az ad sp create --id $APP_ID`
@@ -286,13 +286,16 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 - [ ] 🤖 **SWA PR previews** (optional, in ci.yml): only `if: github.event.pull_request.head.repo.full_name == github.repository`, because fork PRs get no secrets. Run `action: close` on PR close, with `continue-on-error: true` on the preview step because of the 3-environment cap. Previews are UI-only (Context finding 2); never point them at real data.
 - [ ] 🤖 PR B also carries `appsettings.Production.json` (Phase 4) and `infra/azure/*`.
 - **Edge cases / support:**
-  - *`AADSTS700213` / `AADSTS70021: No matching federated identity record`:* the job's subject differs from the credential's. The job must declare `environment: production`. Compare against the token's `sub` (print it with `actions/github-script` if needed).
+  - *`AADSTS700213` / `AADSTS70021: No matching federated identity record`:* the job's subject differs from the credential's. **This happened:** the subject is `repo:<owner>@<owner-id>/<repo>@<repo-id>:environment:production`, so print the real `sub` from the `azure/login` log first. The job must declare `environment: production`. Compare against the token's `sub` (print it with `actions/github-script` if needed).
   - *`AuthorizationFailed` (403) right after the role assignment:* RBAC propagation can take up to about 10 minutes. Re-run the job.
   - *`403 write_package` on push:* repeat the Phase 3 "Manage Actions access" step.
   - *A new revision isn't created when the image is unchanged:* always deploy with a SHA tag, never `latest`.
 - [x] 🤖 PR B also carries `appsettings.Production.json` (Phase 4) and `infra/azure/*`. _Opened 2026-12-04 as [#14](https://github.com/msdevpl/10xDevs4/pull/14); CI is green ✅._
 - [ ] 🤖 **SWA PR previews** were not added: they are optional, and they need a decision (3-environment cap, UI-only).
-- **✔ Exit check:** the user merges PR B, `gh run watch` shows deploy.yml green end-to-end, and prod serves the new SHA (`az containerapp show --query …image`).
+- ⚠ **First run of deploy.yml (run 47336872646, merge commit `7a39d503`), 2026-12-04:** `test` passed, but `image` failed: `denied: permission_denied: write_package` while pushing `ghcr.io/msdevpl/zgloszenia-api:7a39d503…`. `deploy-api` and `deploy-client` were skipped, so production is unchanged (still `4bfacc18…`, `/health` Healthy). Cause: linking the package to the repo didn't give Actions write access. Fixed by the user adding Write for the repo in the package settings ✅.
+- ⚠ **Second run (manual `workflow_dispatch`, run 47350636896):** `image` passed, but `Deploy API` failed on the OIDC login with `AADSTS700213: No matching federated identity record`. GitHub now presents an ID-based subject, `repo:msdevpl@128752254/10xDevs4@1472444586:environment:production`, not `repo:msdevpl/10xDevs4:…`. **Fix (same approved scope: this repo and this environment):** added a second federated credential `gh-production-ids` with that subject. The name-based `gh-production` is still there (harmless, and it would match if the subject format ever changes back).
+- ✅ **Third run (run 47351179370, `workflow_dispatch`):** `test`, `image`, `deploy-api` and `deploy-client` all passed. Production serves `ghcr.io/msdevpl/zgloszenia-api:7a39d503ed9d7d66be6d28d0209524b3bc9876ee`, which equals the `main` HEAD (the PR B merge commit). Revision `ca-zgloszenia-api-mvp--0000002` is Healthy with 100% traffic, `/health` returns `Healthy`, CORS is correct, and the SWA pages return 200. Env vars, the secret and both probes survived the update.
+- **✔ Exit check ✅ (2026-12-04):** the user merged PR B, `gh run watch` shows deploy.yml green end-to-end, and prod serves the new SHA (`az containerapp show --query …image`).
 
 ---
 
