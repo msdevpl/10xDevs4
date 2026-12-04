@@ -143,6 +143,7 @@ All changes are 🤖. Open a PR, and the user merges it (per CLAUDE.md and memor
   - *.NET 10 WASM 404 on `blazor.webassembly.js` on static hosts (dotnet/aspnetcore#64359):* our `index.html` already uses the `#[.{fingerprint}]` placeholder with `OverrideHtmlAssetPlaceholders=true`. If it still 404s, delete `bin`/`obj` and republish.
   - *Integrity-check errors after redeploy:* stale cache. The `no-cache` on `index.html` prevents this; the user-side fix is a hard refresh.
 - **✔ Exit check:** CI green on PR A, and the user merges it.
+  - _2026-12-04:_ PR A is [#13](https://github.com/msdevpl/10xDevs4/pull/13), and CI is green ✅ (both jobs, about 1.3 min each). ⏳ Waiting for the 👤 merge.
 
 ---
 
