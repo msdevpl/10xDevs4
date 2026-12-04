@@ -40,8 +40,8 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 |---|---|---|---|---|
 | 0 | Local prerequisites & subscription preflight | ✅ | 👤🤖 | `az` logged in, providers registered, region capacity confirmed |
 | 1 | Code readiness (PR A) | 🟡 | 🤖 | PR A merged by user |
-| 2 | Provision Azure resources | 🟡 (waiting for the 👤 budget) | 🤝 | All resources exist, budget alert set |
-| 3 | First image to GHCR | ⬜ | 🤝👤 | Public amd64 image `:<sha>` pullable anonymously |
+| 2 | Provision Azure resources | ✅ (budget to re-verify) | 🤝 | All resources exist, budget alert set |
+| 3 | First image to GHCR | 🟡 | 🤝👤 | Public amd64 image `:<sha>` pullable anonymously |
 | 4 | First manual deploy (API + client) | ⬜ | 🤝 | Smoke tests green in prod |
 | 5 | CI/CD with OIDC (PR B) | ⬜ | 🤖👤 | Merge of PR B deploys automatically |
 | 6 | Operability: rollback drill, logs, cost check | ⬜ | 🤝 | Rollback proven, runbook written |
@@ -148,7 +148,7 @@ All changes are 🤖. Open a PR, and the user merges it (per CLAUDE.md and memor
 
 ---
 
-## Phase 2: Provision Azure resources 🟡 (🤝 the agent runs each command after you OK the batch)
+## Phase 2: Provision Azure resources ✅ (🤝 the agent runs each command after you OK the batch)
 
 Commands go into `infra/azure/provision.sh`, written to be re-runnable (each step `show`s before it `create`s).
 
@@ -172,7 +172,7 @@ _Run 2026-12-04 (batch approved by the user, with the `-mvp` names):_
   - `az sql server create -n $SQL -g $RG -l $SQL_LOC --enable-ad-only-auth --external-admin-principal-type User --external-admin-name "<your UPN>" --external-admin-sid $(az ad signed-in-user show --query id -o tsv)`
   - `az sql db create -g $RG -s $SQL -n $DB --service-objective Basic --backup-storage-redundancy Local`. Local redundancy keeps backups in Poland; Poland Central may not offer geo-redundant backup storage.
   - Firewall: `az sql server firewall-rule create -g $RG -s $SQL -n AllowAzureServices --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0`. This is acceptable because auth is Entra-only, so a caller still needs a token for our tenant. Add a temporary `dev-<date>` rule for your current IP (`curl -s https://ifconfig.me`).
-- [ ] 👤 **Budget alert** (portal-only for e-mail notifications): Cost Management → Budgets → `$15/month` on `rg-zgloszenia-mvp`, alerts at 50%, 80% and 100% to your e-mail.
+- [x] 👤 **Budget alert** _(the user says it is set 2026-12-04; the agent could not see it via `az consumption budget list` or the REST API at subscription or resource-group scope, probably propagation delay. Re-check later.)_ (portal-only for e-mail notifications): Cost Management → Budgets → `$15/month` on `rg-zgloszenia-mvp`, alerts at 50%, 80% and 100% to your e-mail.
 - **Edge cases / support:**
   - *Your account is a personal Microsoft account (guest `#EXT#` in the tenant) and the SQL admin login fails:* create an Entra group `sg-zgloszenia-sql-admins`, add yourself, and set the **group** as admin with `az sql server ad-admin update` (`--object-id` = the group id). Enable Entra-only auth afterwards with `az sql server ad-only-auth enable`.
   - *Static Web Apps create says "location not available":* use `eastus2`, `centralus` or `westus2` (not `polandcentral`; `westeurope` refuses new customers).
@@ -181,7 +181,7 @@ _Run 2026-12-04 (batch approved by the user, with the `-mvp` names):_
 
 ---
 
-## Phase 3: First image to GHCR ⬜
+## Phase 3: First image to GHCR 🟡
 
 The first publish from the laptop proves the Dockerfile and creates the package.
 
