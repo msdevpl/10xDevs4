@@ -236,7 +236,7 @@ The first publish from the laptop proves the Dockerfile and creates the package.
     - SignalR negotiate returns 200 ✅. HTTP to HTTPS returns 301 ✅.
     - SWA `/`, `/weather` and `/appsettings.Production.json` all return 200 ✅.
     - The revision is Healthy, with 1 replica. The only log hit is the expected "Failed to determine the https port for redirect" warning.
-  - ⏳ **Browser checks (👤):** the page loads and `ApiStatusAlert` shows the API as OK; `/weather` updates live with a WebSocket 101 in DevTools; a hard refresh on `/weather` doesn't 404.
+  - ✅ **Browser checks (👤)** confirmed by the user on 2026-12-04 ("działa"): the page loads and `ApiStatusAlert` shows the API as OK; `/weather` updates live with a WebSocket 101 in DevTools; a hard refresh on `/weather` doesn't 404.
   - `curl -sf --retry 10 --retry-delay 5 --retry-all-errors https://$FQDN/health` returns `Healthy`. Allow 10–30 s for a cold start from zero replicas.
   - CORS: `curl -si -H "Origin: https://$SWA_HOST" https://$FQDN/health | grep -i access-control-allow-origin`
   - SignalR negotiate: `curl -si -X POST -H "Origin: https://$SWA_HOST" "https://$FQDN/hubs/weather/negotiate?negotiateVersion=1"` returns 200 and lists WebSockets.
