@@ -33,11 +33,12 @@ Pełne wymagania: [`context/foundation/prd.md`](context/foundation/prd.md).
 |---|---|
 | Backend | ASP.NET Core Web API (.NET 10), kontrolery |
 | Frontend | Blazor WebAssembly (standalone) |
+| Komponenty UI | MudBlazor (MIT, Material Design), zastępuje Bootstrapa z szablonu *(planowane)* |
 | Kontrakt API | projekt `Contracts`, wspólne DTO dla API i klienta |
 | Aktualizacje na żywo | ASP.NET Core SignalR (silnie typowane huby) |
 | Baza danych | Azure SQL / SQL Server, EF Core *(planowane)* |
 | Uwierzytelnianie | ASP.NET Core Identity + własne tokeny JWT z odświeżaniem *(planowane)* |
-| AI | Azure OpenAI przez `Microsoft.Extensions.AI`, podpowiedź triage *(planowane)* |
+| AI | Azure OpenAI (UE) przez `Microsoft.Extensions.AI`, podpowiedź triage; dostawca wybierany w konfiguracji, OpenRouter tylko lokalnie do porównywania modeli na danych syntetycznych *(planowane)* |
 | E-mail | SendGrid, alert P1 *(planowane)* |
 | Testy | xUnit, `WebApplicationFactory` (testy integracyjne API) |
 | Hosting | API: Azure Container Apps; klient: Azure Static Web Apps |
