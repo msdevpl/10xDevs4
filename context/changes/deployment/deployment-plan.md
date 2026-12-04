@@ -39,16 +39,16 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 | # | Phase | Status | Owner | Ends with |
 |---|---|---|---|---|
 | 0 | Local prerequisites & subscription preflight | ✅ | 👤🤖 | `az` logged in, providers registered, region capacity confirmed |
-| 1 | Code readiness (PR A) | 🟡 | 🤖 | PR A merged by user |
-| 2 | Provision Azure resources | ✅ (budget to re-verify) | 🤝 | All resources exist, budget alert set |
+| 1 | Code readiness (PR A) | ✅ | 🤖 | PR A merged by user |
+| 2 | Provision Azure resources | ✅ | 🤝 | All resources exist, budget alert set |
 | 3 | First image to GHCR | ✅ | 🤝👤 | Public amd64 image `:<sha>` pullable anonymously |
 | 4 | First manual deploy (API + client) | ✅ | 🤝 | Smoke tests green in prod |
 | 5 | CI/CD with OIDC (PR B) | ✅ | 🤖👤 | Merge of PR B deploys automatically |
-| 6 | Operability: rollback drill, logs, cost check | ⬜ | 🤝 | Rollback proven, runbook written |
+| 6 | Operability: rollback drill, logs, cost check | 🟡 (cost check waits for data) | 🤝 | Rollback proven, runbook written |
 | 7 | EF Core + Azure SQL wiring | ⏸ | 🤖🤝 | Gated: when the first migration exists |
 | 8 | Azure OpenAI (triage) | ⏸ | 🤝 | Gated: when FR-022 is implemented |
 | 9 | E-mail alerts for P1 (FR-023) | ⏸ | 🤝 | Gated: provider decision first |
-| 10 | Documentation & handoff | ⬜ | 🤖 | `deploy-plan.md`, README, CLAUDE.md updated |
+| 10 | Documentation & handoff | ✅ | 🤖 | `deploy-plan.md`, README, CLAUDE.md updated |
 
 ---
 
@@ -95,7 +95,7 @@ GH_REPO=msdevpl/10xDevs4;      CI_APP=gh-zgloszenia-deploy-mvp
 
 ---
 
-## Phase 1: Code readiness (PR A, branch `deploy/azure-readiness`) 🟡
+## Phase 1: Code readiness (PR A, branch `deploy/azure-readiness`) ✅
 
 All changes are 🤖. Open a PR, and the user merges it (per CLAUDE.md and memory: never commit to or merge `main`).
 
@@ -144,7 +144,7 @@ All changes are 🤖. Open a PR, and the user merges it (per CLAUDE.md and memor
   - *.NET 10 WASM 404 on `blazor.webassembly.js` on static hosts (dotnet/aspnetcore#64359):* our `index.html` already uses the `#[.{fingerprint}]` placeholder with `OverrideHtmlAssetPlaceholders=true`. If it still 404s, delete `bin`/`obj` and republish.
   - *Integrity-check errors after redeploy:* stale cache. The `no-cache` on `index.html` prevents this; the user-side fix is a hard refresh.
 - **✔ Exit check:** CI green on PR A, and the user merges it.
-  - _2026-12-04:_ PR A is [#13](https://github.com/msdevpl/10xDevs4/pull/13), and CI is green ✅ (both jobs, about 1.3 min each). ⏳ Waiting for the 👤 merge.
+  - _2026-12-04:_ PR A is [#13](https://github.com/msdevpl/10xDevs4/pull/13), and CI is green ✅ (both jobs, about 1.3 min each). ✅ The user merged it (merge commit `4bfacc18`).
 
 ---
 
@@ -172,7 +172,7 @@ _Run 2026-12-04 (batch approved by the user, with the `-mvp` names):_
   - `az sql server create -n $SQL -g $RG -l $SQL_LOC --enable-ad-only-auth --external-admin-principal-type User --external-admin-name "<your UPN>" --external-admin-sid $(az ad signed-in-user show --query id -o tsv)`
   - `az sql db create -g $RG -s $SQL -n $DB --service-objective Basic --backup-storage-redundancy Local`. Local redundancy keeps backups in Poland; Poland Central may not offer geo-redundant backup storage.
   - Firewall: `az sql server firewall-rule create -g $RG -s $SQL -n AllowAzureServices --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0`. This is acceptable because auth is Entra-only, so a caller still needs a token for our tenant. Add a temporary `dev-<date>` rule for your current IP (`curl -s https://ifconfig.me`).
-- [x] 👤 **Budget alert** _(the user says it is set 2026-12-04; the agent could not see it via `az consumption budget list` or the REST API at subscription or resource-group scope, probably propagation delay. Re-check later.)_ (portal-only for e-mail notifications): Cost Management → Budgets → `$15/month` on `rg-zgloszenia-mvp`, alerts at 50%, 80% and 100% to your e-mail.
+- [x] 👤 **Budget alert** _(verified 2026-12-04 by the agent: budget `budget-zgloszenia-mvp` exists on `rg-zgloszenia-mvp`, **15 EUR per billing month** (the unit is EUR, not USD), valid 2026-12-01 to 2028-11-30. Alerts (re-checked after the user recreated it): actual >50%, >80% and >100%, sent via the action group `Monitoring-zfloszenia-mvp` to one enabled e-mail receiver. Current spend 0 EUR. (The first version was called `MonitorBudzet-Zgloszenia-MVP` with a forecast-based 50% alert; it no longer exists.) It was invisible earlier because of propagation delay.)_ (portal-only for e-mail notifications): Cost Management → Budgets → `$15/month` on `rg-zgloszenia-mvp`, alerts at 50%, 80% and 100% to your e-mail.
 - **Edge cases / support:**
   - *Your account is a personal Microsoft account (guest `#EXT#` in the tenant) and the SQL admin login fails:* create an Entra group `sg-zgloszenia-sql-admins`, add yourself, and set the **group** as admin with `az sql server ad-admin update` (`--object-id` = the group id). Enable Entra-only auth afterwards with `az sql server ad-only-auth enable`.
   - *Static Web Apps create says "location not available":* use `eastus2`, `centralus` or `westus2` (not `polandcentral`; `westeurope` refuses new customers).
@@ -299,16 +299,20 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 
 ---
 
-## Phase 6: Operability: rollback drill, logs, cost check ⬜
+## Phase 6: Operability: rollback drill, logs, cost check 🟡
 
-- [ ] 🤝 **Rollback drill:** `az containerapp update -n $APP -g $RG --image $IMAGE:<previous-sha>`, then smoke test, then roll forward again. Time it; the target is under 3 minutes. Client rollback: re-run deploy.yml with `workflow_dispatch` on the previous commit.
-- [ ] 🤖 Check the logs path: `az containerapp logs show -n $APP -g $RG --follow`, `--type system`, `az containerapp revision list -n $APP -g $RG -o table`, and `gh run view <id> --log-failed`.
+- [x] 🤝 **Rollback drill:** `az containerapp update -n $APP -g $RG --image $IMAGE:<previous-sha>`, then smoke test, then roll forward again. Time it; the target is under 3 minutes. Client rollback: re-run deploy.yml with `workflow_dispatch` on the previous commit.
+  - _Done 2026-12-04 (the user approved):_ rolled back `7a39d503` → `4bfacc18` and forward again. `update` returned in 18–19 s, and the new revision was **Healthy after 61 s**, within the 3-minute target. One end-to-end measurement showed 304 s to the first `200`, but the `curl` had no `--max-time` and one request hung (the roll-forward check, with a 5 s limit, got its first `200` after 18 s, probably served by the still-running old revision). So the measure to trust is revision health, about 1 minute. Production is back on `7a39d503…`, Healthy.
+  - Not exercised: the automatic rollback inside `deploy.yml`, because no deploy has failed after the login yet.
+- [x] 🤖 Check the logs path: `az containerapp logs show -n $APP -g $RG --follow`, `--type system`, `az containerapp revision list -n $APP -g $RG -o table`, and `gh run view <id> --log-failed`.
+  - _Done:_ all of them work. `--type system` only supports `--format json`, so the runbook says that. `--log-failed` showed the `AADSTS700213` error of the earlier failed run.
 - [ ] 🤖 **Cost sanity (after 48 h):**
   - `az consumption usage list --start-date … -o table`
   - Check workspace ingestion stays under the 0.5 GB/day cap.
   - Note: an open browser tab holding a SignalR WebSocket keeps one replica active, which costs about $10–15/month if it is open 24/7. Accept it. If the bill or morning latency is a concern, `minReplicas=1` is a 🤝 decision.
-- [ ] 🤖 Add the **tripwire reminders** to the runbook: `maxReplicas > 1` requires session affinity in the same PR (CLAUDE.md), and keep EF migrations additive.
-- **✔ Exit check:** the rollback was demonstrated and timed, the logs commands work, and no unexpected cost lines appear.
+- [x] 🤖 Add the **tripwire reminders** to the runbook _(written to `context/deployment/runbook.md`)_: `maxReplicas > 1` requires session affinity in the same PR (CLAUDE.md), and keep EF migrations additive.
+- ⏳ **Cost sanity (after 48 h) is not done yet:** `az consumption usage list` returned nothing 4 hours after the deploy (cost data lags), and the workspace cap is confirmed at 0.5 GB/day. The budget is now confirmed (see the Phase 2 budget step).
+- **✔ Exit check:** the rollback was demonstrated and timed, the logs commands work, and no unexpected cost lines appear. _Two of three met; the budget is verified, and the cost check waits for 48 h of data (about 2026-12-06)._
 
 ---
 
@@ -354,12 +358,12 @@ The first publish from the laptop proves the Dockerfile and creates the package.
   - Note the GDPR/DPA position.
 - [ ] 🤖 Sending stays out of the request path: a failure is logged and stored on the ticket (PRD NFR). Test the delivery that lands in a Gmail inbox, including the spam folder.
 
-## Phase 10: Documentation & handoff ⬜ (🤖, in PR B or a final PR)
+## Phase 10: Documentation & handoff ✅ (🤖, in PR B or a final PR)
 
-- [ ] `context/deployment/deploy-plan.md`: this plan with its checkboxes updated, plus the actuals: resource names, FQDN, `SWA_HOST`, the first SHA, which secrets are wired (names only), and the rollback timing.
-- [ ] README (Polish): a short "Wdrożenie" section with links and the deploy/rollback commands.
-- [ ] CLAUDE.md "Commands": the deploy, rollback and logs one-liners. Mark "Planned" items as done where they apply.
-- [ ] `infra/azure/env.sh`, `provision.sh` and `containerapp.probes.yaml` committed.
+- [x] `context/deployment/deploy-plan.md`: this plan with its checkboxes updated, plus the actuals: resource names, FQDN, `SWA_HOST`, the first SHA, which secrets are wired (names only), and the rollback timing.
+- [x] README (Polish): a short "Wdrożenie" section with links and the deploy/rollback commands.
+- [x] CLAUDE.md "Commands": the deploy, rollback and logs one-liners. Mark "Planned" items as done where they apply.
+- [x] `infra/azure/env.sh`, `provision.sh` and `containerapp.probes.yaml` committed.
 
 ---
 

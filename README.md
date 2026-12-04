@@ -42,7 +42,7 @@ Pełne wymagania: [`context/foundation/prd.md`](context/foundation/prd.md).
 | E-mail | SendGrid, alert P1 *(planowane)* |
 | Testy | xUnit, `WebApplicationFactory` (testy integracyjne API) |
 | Hosting | API: Azure Container Apps; klient: Azure Static Web Apps |
-| CI/CD | GitHub Actions *(planowane)* |
+| CI/CD | GitHub Actions: CI na PR, wdrożenie po merge do `main` (OIDC, bez haseł) |
 
 Uzasadnienie wyboru: [`context/foundation/tech-stack.md`](context/foundation/tech-stack.md).
 
@@ -145,7 +145,25 @@ Testy integracyjne uruchamiają API w pamięci, więc nie trzeba go wcześniej s
 
 Sekrety (klucz JWT, connection string, klucze SendGrid i Azure OpenAI) **nigdy nie trafiają do repozytorium**. Lokalnie przechowuje je `dotnet user-secrets`, a w produkcji sekrety Azure Container Apps.
 
-## Wdrożenie: uwagi
+## Wdrożenie
+
+Po merge do `main` workflow `.github/workflows/deploy.yml` buduje obraz API, wdraża go do Azure Container Apps (z automatycznym wycofaniem przy nieudanym teście `/health`), a potem wdraża klienta do Azure Static Web Apps. Zmiany tylko w dokumentacji (`context/`, `*.md`, `infra/`) nie uruchamiają wdrożenia.
+
+| Co | Adres |
+|---|---|
+| Klient | https://lemon-wave-089137b0f.3.azurestaticapps.net |
+| API (`/health`) | https://ca-zgloszenia-api-mvp.thankfulplant-64cb81ea.polandcentral.azurecontainerapps.io/health |
+
+```bash
+source infra/azure/env.sh                                     # nazwy zasobów (zsh: używaj ${ZMIENNA} przed dwukropkiem)
+gh workflow run deploy.yml --ref main                         # ręczne wdrożenie
+az containerapp update -n $APP -g $RG --image ${IMAGE}:<poprzedni-sha>   # wycofanie API
+az containerapp logs show -n $APP -g $RG --tail 50 --format text        # logi aplikacji
+```
+
+Szczegóły (wycofanie klienta, logi systemowe, pułapki): [`context/deployment/runbook.md`](context/deployment/runbook.md). Stan wdrożenia i użyte zasoby: [`context/deployment/deploy-plan.md`](context/deployment/deploy-plan.md).
+
+### Uwagi
 
 - **SignalR w Azure Container Apps:** przy jednej replice API nic więcej nie trzeba. **Przy więcej niż jednej replice trzeba włączyć sticky sessions (session affinity) na ingressie albo przejść na Azure SignalR Service.** Bez tego klient podłączony do jednej repliki nie dostanie wiadomości wysłanych z innej. Otwarte połączenia SignalR utrzymują też replikę przy życiu, więc aplikacja nie wyłączy się do zera instancji, dopóki klienci są podłączeni.
 - Baza produkcyjna działa w Azure SQL, nigdy w kontenerze.
