@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using ZgloszeniaWspolnoty.Api.Weather;
 using ZgloszeniaWspolnoty.Contracts;
 
@@ -40,7 +41,20 @@ builder.Services.AddCors(options =>
         // Required by SignalR for cross-origin connections (negotiate + transport requests).
         .AllowCredentials()));
 
+// Azure Container Apps terminates TLS at its ingress (Envoy) and forwards plain HTTP with
+// X-Forwarded-* headers. Envoy's addresses aren't fixed, so trust the headers from any proxy;
+// the app is only reachable through the ingress.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var app = builder.Build();
+
+// Must run first: later middleware (e.g. UseHttpsRedirection) needs the original scheme.
+app.UseForwardedHeaders();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())

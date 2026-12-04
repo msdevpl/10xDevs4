@@ -1,0 +1,13 @@
+**/bin
+**/obj
+.git
+.github
+.idea
+.vs
+.claude
+.agents
+context
+tests
+publish
+**/*.user
+**/.env

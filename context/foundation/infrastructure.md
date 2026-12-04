@@ -14,6 +14,8 @@ tech_stack:
 
 **Deploy on Microsoft Azure: API on Azure Container Apps (Poland Central), Blazor WASM client on Azure Static Web Apps (Free), data on Azure SQL Database.**
 
+> **Amendment 2026-12-04 (deploy preflight, user decision):** the deployment uses the *Visual Studio Professional* subscription, because the Pay-As-You-Go one is frozen for inactivity. That subscription is restricted from creating Azure SQL servers in Poland Central (and in West Europe, Germany West Central and North Europe), so **Azure SQL runs in Sweden Central**. The API, Log Analytics and the Container Apps environment stay in Poland Central, and Static Web Apps uses West Europe (it isn't offered in Poland Central). Data stays in the EU. Details are in `context/changes/deployment/deployment-plan.md`.
+
 Azure is the only researched platform that hosts the stack's hard constraint, SQL Server via EF Core, as a managed service in the same region and vendor as the API. The developer preferred co-located services and already has hyperscaler (Azure) experience. It scores Pass on CLI, managed runtime, deploy API and MCP (Azure MCP Server GA), with a Partial on agent-readable docs (no `llms.txt`, but the free Learn MCP Server returns docs as markdown). At this traffic (one housing community, low QPS) the expected bill is roughly $0–10/month, so the cost and DX trade-off (developer answered "roughly equal") does not favour an alternative strongly enough to justify switching databases or clouds.
 
 Interview answers that shaped the decision (2026-12-03):
@@ -152,6 +154,8 @@ Six months in, the Azure deployment is considered a failure. To save five dollar
 | SQL firewall "Allow Azure services" exposes the DB to any Azure tenant | Research finding | M | M | Prefer managed identity plus Entra-only auth for the Container App. If using a connection string, restrict the firewall to the Container Apps environment's outbound IPs. |
 | First-time OIDC/RBAC setup for GitHub Actions eats an evening | Devil's advocate | M | L | Use `azd` or the `az ad app federated-credential create` flow from Microsoft Learn, scoped to one resource group (Contributor on the RG only). |
 | Preview features (deployment labels, `--max-inactive-revisions`) change behaviour | Research finding | L | L | Don't depend on them for the MVP. Rollback uses image tags (GA). |
+| API (Poland Central) and Azure SQL (Sweden Central) are in different regions, so each DB round trip costs about 20–30 ms more, plus a small inter-region egress charge (added 2026-12-04) | Research finding | H | L | Accepted for the MVP. Avoid N+1 queries in EF Core (use `Include`/projections). Move the API to Sweden Central, or ask support to lift the Poland Central SQL restriction, if latency shows up. |
+| The VS Professional subscription has a monthly credit with a spending limit, and its licence covers dev/test (added 2026-12-04) | Research finding | M | H | Budget alert on the resource group. If the credit runs out, resources are disabled until the next billing month. Move production to a paid subscription (unfreeze Pay-As-You-Go) before real residents depend on the app. |
 
 ## Getting Started
 
