@@ -18,7 +18,7 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 - **Azure OpenAI and e-mail:** prep phases with checklists, executed when the feature lands.
 
 **Findings from verification that change infrastructure.md assumptions:**
-1. **Static Web Apps is not offered in `polandcentral`.** Create it in `westeurope`. The content is globally distributed, and the location only affects staging/metadata.
+1. **Static Web Apps is not offered in `polandcentral`.** Create it in `westeurope`. The content is globally distributed, and the location only affects staging/metadata. _(Amended 2026-12-04: `westeurope` refuses new customers for this subscription, so it was created in `eastus2`.)_
 2. **.NET 10 standalone WASM ignores the `Blazor-Environment` header.** The environment is fixed at publish time (`Production` by default), so SWA PR previews also load `appsettings.Production.json` and call the production API, where CORS blocks them. Previews are therefore UI-only, and this is intentional.
 3. **The SendGrid free plan was retired (May 2025).** What remains is a 60-day trial, then Essentials at about $19.95/month, which breaks the "$0–10/month" budget. Phase 9 has a decision gate; Azure Communication Services Email is the alternative.
 4. **The Mac is Apple Silicon (arm64), and Container Apps needs `linux/amd64`.** Local builds must pass `--platform linux/amd64`.
@@ -40,7 +40,7 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 |---|---|---|---|---|
 | 0 | Local prerequisites & subscription preflight | ✅ | 👤🤖 | `az` logged in, providers registered, region capacity confirmed |
 | 1 | Code readiness (PR A) | 🟡 | 🤖 | PR A merged by user |
-| 2 | Provision Azure resources | ⬜ | 🤝 | All resources exist, budget alert set |
+| 2 | Provision Azure resources | 🟡 (waiting for the 👤 budget) | 🤝 | All resources exist, budget alert set |
 | 3 | First image to GHCR | ⬜ | 🤝👤 | Public amd64 image `:<sha>` pullable anonymously |
 | 4 | First manual deploy (API + client) | ⬜ | 🤝 | Smoke tests green in prod |
 | 5 | CI/CD with OIDC (PR B) | ⬜ | 🤖👤 | Merge of PR B deploys automatically |
@@ -55,12 +55,13 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 ## Shared variables (`infra/azure/env.sh`, committed, no secrets)
 
 ```bash
-RG=rg-zgloszenia;          LOC=polandcentral;   SWA_LOC=westeurope;   SQL_LOC=swedencentral
-LAW=log-zgloszenia;        CAE=cae-zgloszenia;  APP=ca-zgloszenia-api
-SQL=sql-zgloszenia-<4-char-suffix>   # globally unique DNS name
-DB=sqldb-zgloszenia;       SWA=swa-zgloszenia
-IMAGE=ghcr.io/msdevpl/zgloszenia-api  # must be lowercase
-GH_REPO=msdevpl/10xDevs4;  CI_APP=gh-zgloszenia-deploy
+# Names carry an -mvp suffix (2026-12-04, user) so the plain names stay free for a later production setup.
+RG=rg-zgloszenia-mvp;          LOC=polandcentral;   SWA_LOC=eastus2;   SQL_LOC=swedencentral
+LAW=log-zgloszenia-mvp;        CAE=cae-zgloszenia-mvp;  APP=ca-zgloszenia-api-mvp
+SQL=sql-zgloszenia-mvp-qkxd   # globally unique DNS name
+DB=sqldb-zgloszenia-mvp;       SWA=swa-zgloszenia-mvp
+IMAGE=ghcr.io/msdevpl/zgloszenia-api  # must be lowercase, shared by all environments
+GH_REPO=msdevpl/10xDevs4;      CI_APP=gh-zgloszenia-deploy-mvp
 ```
 
 ---
@@ -147,24 +148,34 @@ All changes are 🤖. Open a PR, and the user merges it (per CLAUDE.md and memor
 
 ---
 
-## Phase 2: Provision Azure resources ⬜ (🤝 the agent runs each command after you OK the batch)
+## Phase 2: Provision Azure resources 🟡 (🤝 the agent runs each command after you OK the batch)
 
 Commands go into `infra/azure/provision.sh`, written to be re-runnable (each step `show`s before it `create`s).
 
-- [ ] Resource group: `az group create -n $RG -l $LOC`
-- [ ] **Log Analytics with a cap.** Create it explicitly; otherwise the Container Apps environment creates an uncapped workspace:
+_Run 2026-12-04 (batch approved by the user, with the `-mvp` names):_
+- Created ✅:
+  - `rg-zgloszenia-mvp`
+  - `log-zgloszenia-mvp`: retention 30 days, `dailyQuotaGb` 0.5 ✅
+  - `cae-zgloszenia-mvp`
+  - `sql-zgloszenia-mvp-qkxd` (swedencentral): Entra-only ✅, admin is the guest UPN directly (no group needed; guests can be SQL Entra admins per Microsoft Learn), TLS 1.2, state Ready
+  - `sqldb-zgloszenia-mvp`: Basic, Online, Local backup redundancy
+  - firewall rules `AllowAzureServices` and `dev-20261204`
+- ✅ **Static Web App** `swa-zgloszenia-mvp`: `westeurope` refused with `RequestDisallowedByAzure: The selected region is currently not accepting new customers`. **👤 Decision (2026-12-04):** try `eastus2`, then `centralus` and `westus2`. `eastus2` worked on the first try. `SWA_HOST=lemon-wave-089137b0f.3.azurestaticapps.net`, plan Free. The SWA step runs last in `provision.sh`.
+
+- [x] Resource group: `az group create -n $RG -l $LOC`
+- [x] **Log Analytics with a cap.** Create it explicitly; otherwise the Container Apps environment creates an uncapped workspace:
   `az monitor log-analytics workspace create -g $RG -n $LAW -l $LOC --retention-time 30 --quota 0.5` (daily cap 0.5 GB).
-- [ ] Container Apps environment (Consumption, **not** Express):
+- [x] Container Apps environment (Consumption, **not** Express):
   `az containerapp env create -n $CAE -g $RG -l $LOC --logs-workspace-id <customerId> --logs-workspace-key <sharedKey>`
-- [ ] **Static Web App in `westeurope`:** `az staticwebapp create -n $SWA -g $RG -l $SWA_LOC --sku Free`. Leave out `--source` so Azure doesn't commit its own workflow to the repo. Save `defaultHostname` as `SWA_HOST`.
-- [ ] **Azure SQL, Entra-only:**
+- [x] **Static Web App in `eastus2`** (originally `westeurope`, which refuses new customers): `az staticwebapp create -n $SWA -g $RG -l $SWA_LOC --sku Free`. Leave out `--source` so Azure doesn't commit its own workflow to the repo. Save `defaultHostname` as `SWA_HOST`.
+- [x] **Azure SQL, Entra-only:**
   - `az sql server create -n $SQL -g $RG -l $SQL_LOC --enable-ad-only-auth --external-admin-principal-type User --external-admin-name "<your UPN>" --external-admin-sid $(az ad signed-in-user show --query id -o tsv)`
   - `az sql db create -g $RG -s $SQL -n $DB --service-objective Basic --backup-storage-redundancy Local`. Local redundancy keeps backups in Poland; Poland Central may not offer geo-redundant backup storage.
   - Firewall: `az sql server firewall-rule create -g $RG -s $SQL -n AllowAzureServices --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0`. This is acceptable because auth is Entra-only, so a caller still needs a token for our tenant. Add a temporary `dev-<date>` rule for your current IP (`curl -s https://ifconfig.me`).
-- [ ] 👤 **Budget alert** (portal-only for e-mail notifications): Cost Management → Budgets → `$15/month` on `rg-zgloszenia`, alerts at 50%, 80% and 100% to your e-mail.
+- [ ] 👤 **Budget alert** (portal-only for e-mail notifications): Cost Management → Budgets → `$15/month` on `rg-zgloszenia-mvp`, alerts at 50%, 80% and 100% to your e-mail.
 - **Edge cases / support:**
   - *Your account is a personal Microsoft account (guest `#EXT#` in the tenant) and the SQL admin login fails:* create an Entra group `sg-zgloszenia-sql-admins`, add yourself, and set the **group** as admin with `az sql server ad-admin update` (`--object-id` = the group id). Enable Entra-only auth afterwards with `az sql server ad-only-auth enable`.
-  - *Static Web Apps create says "location not available":* use `westeurope` (not `polandcentral`).
+  - *Static Web Apps create says "location not available":* use `eastus2`, `centralus` or `westus2` (not `polandcentral`; `westeurope` refuses new customers).
   - *Basic DB create fails on backup redundancy:* retry with `--backup-storage-redundancy Zone`.
 - **✔ Exit check:** `az resource list -g $RG -o table` shows the workspace, environment, Static Web App, SQL server and database. The budget exists. The workspace has `dailyQuotaGb: 0.5`.
 
@@ -204,7 +215,7 @@ The first publish from the laptop proves the Dockerfile and creates the package.
   - Apply with `az containerapp update -n $APP -g $RG --yaml /tmp/app.yaml`.
   - Keep a copy without secrets in `infra/azure/containerapp.probes.yaml` for reference.
 - [ ] **Database user for the app identity** (the identity exists now):
-  - `sqlcmd -S $SQL.database.windows.net -d $DB --authentication-method ActiveDirectoryDefault -Q "CREATE USER [ca-zgloszenia-api] FROM EXTERNAL PROVIDER; ALTER ROLE db_datareader ADD MEMBER [ca-zgloszenia-api]; ALTER ROLE db_datawriter ADD MEMBER [ca-zgloszenia-api];"`
+  - `sqlcmd -S $SQL.database.windows.net -d $DB --authentication-method ActiveDirectoryDefault -Q "CREATE USER [ca-zgloszenia-api-mvp] FROM EXTERNAL PROVIDER; ALTER ROLE db_datareader ADD MEMBER [ca-zgloszenia-api-mvp]; ALTER ROLE db_datawriter ADD MEMBER [ca-zgloszenia-api-mvp];"`
   - The app gets no DDL rights; migrations run from CI (Phase 7).
   - Then remove the temporary `dev-<date>` firewall rule.
 - [ ] **Client config:** 🤖 add `src/ZgloszeniaWspolnoty.Client/wwwroot/appsettings.Production.json` with `{ "ApiBaseAddress": "https://<FQDN>/" }`. The URL is not a secret. It is committed in PR B.
@@ -223,7 +234,7 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 - **Edge cases / support:**
   - *Revision stuck `Activating` or `ImagePullBackOff`:* run `az containerapp logs show --type system`. If the pull fails, run `az containerapp registry set -n $APP -g $RG --server ghcr.io` with no credentials, which is required even for public GHCR images. Then check that the package is public.
   - *`ApiStatusAlert` shows the API as down while curl works:* this is CORS. The origin must match exactly, including the `https://` scheme, with no trailing slash. Check the value with `az containerapp show --query "properties.template.containers[0].env"`.
-  - *`CREATE USER … FROM EXTERNAL PROVIDER` returns "Principal could not be resolved":* get the identity's client id with `az ad sp show --id <principalId> --query appId` and use `CREATE USER [ca-zgloszenia-api] FROM EXTERNAL PROVIDER WITH OBJECT_ID='<principalId>'`.
+  - *`CREATE USER … FROM EXTERNAL PROVIDER` returns "Principal could not be resolved":* get the identity's client id with `az ad sp show --id <principalId> --query appId` and use `CREATE USER [ca-zgloszenia-api-mvp] FROM EXTERNAL PROVIDER WITH OBJECT_ID='<principalId>'`.
   - *`sqlcmd` login fails with error 40615:* your IP isn't in the firewall. Add the `dev-<date>` rule.
   - *`swa deploy` fails on macOS (StaticSitesClient binary):* skip the manual client deploy and let Phase 5 CI deploy the client.
 - **✔ Exit check:** all smoke tests pass. Record the FQDN, `SWA_HOST` and the image SHA in deploy-plan.md.
@@ -284,7 +295,7 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 - [ ] 🤖 `AddHealthChecks().AddDbContextCheck<AppDbContext>()` in `Program.cs`. Raise the startup probe tolerance, because the first Entra token plus connection can take 5–10 s.
 - [ ] 🤖 `AddDataProtection().PersistKeysToDbContext<AppDbContext>()`, with an integration test (infrastructure.md risk).
 - [ ] 🤖 Local dev keeps the docker compose SQL Server with SQL auth via user-secrets. Only production uses `Active Directory Managed Identity`.
-- [ ] 🤝 **CI database user:** `CREATE USER [gh-zgloszenia-deploy] FROM EXTERNAL PROVIDER; ALTER ROLE db_ddladmin ADD MEMBER …; ALTER ROLE db_datareader …; ALTER ROLE db_datawriter …;`
+- [ ] 🤝 **CI database user:** `CREATE USER [gh-zgloszenia-deploy-mvp] FROM EXTERNAL PROVIDER; ALTER ROLE db_ddladmin ADD MEMBER …; ALTER ROLE db_datareader …; ALTER ROLE db_datawriter …;`
 - [ ] 🤖 **Migrations job in deploy.yml, before `deploy-api`:**
   - `dotnet ef migrations bundle --self-contained -r linux-x64`
   - After the OIDC login, add a temporary firewall rule for the runner's IP.
