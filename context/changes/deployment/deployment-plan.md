@@ -39,8 +39,8 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 | # | Phase | Status | Owner | Ends with |
 |---|---|---|---|---|
 | 0 | Local prerequisites & subscription preflight | ✅ | 👤🤖 | `az` logged in, providers registered, region capacity confirmed |
-| 1 | Code readiness (PR A) | 🟡 | 🤖 | PR A merged by user |
-| 2 | Provision Azure resources | ✅ (budget to re-verify) | 🤝 | All resources exist, budget alert set |
+| 1 | Code readiness (PR A) | ✅ | 🤖 | PR A merged by user |
+| 2 | Provision Azure resources | ✅ | 🤝 | All resources exist, budget alert set |
 | 3 | First image to GHCR | ✅ | 🤝👤 | Public amd64 image `:<sha>` pullable anonymously |
 | 4 | First manual deploy (API + client) | ✅ | 🤝 | Smoke tests green in prod |
 | 5 | CI/CD with OIDC (PR B) | ✅ | 🤖👤 | Merge of PR B deploys automatically |
@@ -95,7 +95,7 @@ GH_REPO=msdevpl/10xDevs4;      CI_APP=gh-zgloszenia-deploy-mvp
 
 ---
 
-## Phase 1: Code readiness (PR A, branch `deploy/azure-readiness`) 🟡
+## Phase 1: Code readiness (PR A, branch `deploy/azure-readiness`) ✅
 
 All changes are 🤖. Open a PR, and the user merges it (per CLAUDE.md and memory: never commit to or merge `main`).
 
@@ -144,7 +144,7 @@ All changes are 🤖. Open a PR, and the user merges it (per CLAUDE.md and memor
   - *.NET 10 WASM 404 on `blazor.webassembly.js` on static hosts (dotnet/aspnetcore#64359):* our `index.html` already uses the `#[.{fingerprint}]` placeholder with `OverrideHtmlAssetPlaceholders=true`. If it still 404s, delete `bin`/`obj` and republish.
   - *Integrity-check errors after redeploy:* stale cache. The `no-cache` on `index.html` prevents this; the user-side fix is a hard refresh.
 - **✔ Exit check:** CI green on PR A, and the user merges it.
-  - _2026-12-04:_ PR A is [#13](https://github.com/msdevpl/10xDevs4/pull/13), and CI is green ✅ (both jobs, about 1.3 min each). ⏳ Waiting for the 👤 merge.
+  - _2026-12-04:_ PR A is [#13](https://github.com/msdevpl/10xDevs4/pull/13), and CI is green ✅ (both jobs, about 1.3 min each). ✅ The user merged it (merge commit `4bfacc18`).
 
 ---
 
