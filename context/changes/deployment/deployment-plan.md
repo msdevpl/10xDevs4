@@ -290,6 +290,8 @@ The first publish from the laptop proves the Dockerfile and creates the package.
   - *`AuthorizationFailed` (403) right after the role assignment:* RBAC propagation can take up to about 10 minutes. Re-run the job.
   - *`403 write_package` on push:* repeat the Phase 3 "Manage Actions access" step.
   - *A new revision isn't created when the image is unchanged:* always deploy with a SHA tag, never `latest`.
+- [x] 🤖 PR B also carries `appsettings.Production.json` (Phase 4) and `infra/azure/*`. _Opened 2026-12-04 as [#14](https://github.com/msdevpl/10xDevs4/pull/14); CI is green ✅._
+- [ ] 🤖 **SWA PR previews** were not added: they are optional, and they need a decision (3-environment cap, UI-only).
 - **✔ Exit check:** the user merges PR B, `gh run watch` shows deploy.yml green end-to-end, and prod serves the new SHA (`az containerapp show --query …image`).
 
 ---
