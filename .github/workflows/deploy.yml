@@ -1,0 +1,179 @@
+name: Deploy
+
+# Push to main (after a merged PR) builds the API image, deploys it to Azure Container Apps
+# and then deploys the Blazor client to Azure Static Web Apps. Azure access is OIDC only:
+# no client secret and no long-lived SWA token is stored in GitHub.
+on:
+  push:
+    branches: [main]
+    # Changes that can't affect what runs in production don't trigger a deploy.
+    # A push that mixes these with other files still deploys.
+    paths-ignore:
+      - "context/**"
+      - "infra/**"
+      - "**/*.md"
+      - "AGENTS.md"
+      - "CLAUDE.md"
+      - ".claude/**"
+      - ".agents/**"
+      - ".idea/**"
+      - ".10x-cli.json"
+      - "skills-lock.json"
+      - ".github/workflows/ci.yml"
+  # Manual run for any commit (also the way to roll the client back: run it on an older commit).
+  workflow_dispatch:
+
+# One production deploy at a time; a newer push waits instead of cancelling a running deploy.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  IMAGE: ghcr.io/msdevpl/zgloszenia-api
+  RG: rg-zgloszenia-mvp
+  APP: ca-zgloszenia-api-mvp
+  SWA: swa-zgloszenia-mvp
+
+jobs:
+  test:
+    name: Build, test, format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - run: dotnet restore ZgloszeniaWspolnoty.slnx
+      - run: dotnet build ZgloszeniaWspolnoty.slnx --no-restore -c Release
+      - run: dotnet test ZgloszeniaWspolnoty.slnx --no-build -c Release
+      - run: dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes --no-restore
+
+  image:
+    name: Build and push API image
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Always a commit-SHA tag, never `latest`: an unchanged tag would not create a new revision.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/ZgloszeniaWspolnoty.Api/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-api:
+    name: Deploy API
+    needs: image
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Install the containerapp extension
+        run: az extension add --name containerapp --upgrade --only-show-errors -y
+
+      - name: Remember the running image (rollback target)
+        run: |
+          PREV=$(az containerapp show -n "$APP" -g "$RG" \
+            --query "properties.template.containers[0].image" -o tsv)
+          echo "Running image: $PREV"
+          echo "PREV=$PREV" >> "$GITHUB_ENV"
+
+      - name: Deploy the new image
+        run: |
+          az containerapp update -n "$APP" -g "$RG" \
+            --image "$IMAGE:${{ github.sha }}" -o none
+
+      - name: Smoke test
+        run: |
+          FQDN=$(az containerapp show -n "$APP" -g "$RG" \
+            --query properties.configuration.ingress.fqdn -o tsv)
+          curl -sf --retry 12 --retry-delay 5 --retry-all-errors "https://$FQDN/health"
+          echo
+
+          REV=$(az containerapp show -n "$APP" -g "$RG" --query properties.latestRevisionName -o tsv)
+          for i in $(seq 1 30); do
+            STATE=$(az containerapp revision show -n "$APP" -g "$RG" --revision "$REV" \
+              --query properties.healthState -o tsv)
+            echo "Revision $REV: $STATE"
+            [ "$STATE" = "Healthy" ] && exit 0
+            sleep 10
+          done
+          echo "Revision $REV did not become Healthy" >&2
+          exit 1
+
+      # The unattended rollback allowed by infrastructure.md. The job still fails afterwards.
+      - name: Roll back to the previous image
+        if: failure() && env.PREV != ''
+        run: |
+          echo "Rolling back to $PREV"
+          az containerapp update -n "$APP" -g "$RG" --image "$PREV" -o none
+
+  deploy-client:
+    name: Deploy client
+    needs: deploy-api
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Publish the client
+        run: dotnet publish src/ZgloszeniaWspolnoty.Client -c Release -o publish/client
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Fetched after the OIDC login, so no long-lived SWA token is stored in GitHub.
+      - name: Get the SWA deployment token
+        run: |
+          TOKEN=$(az staticwebapp secrets list -n "$SWA" -g "$RG" --query properties.apiKey -o tsv)
+          echo "::add-mask::$TOKEN"
+          echo "SWA_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ env.SWA_TOKEN }}
+          action: upload
+          app_location: publish/client/wwwroot
+          skip_app_build: true
+          skip_api_build: true

@@ -43,7 +43,7 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 | 2 | Provision Azure resources | ✅ (budget to re-verify) | 🤝 | All resources exist, budget alert set |
 | 3 | First image to GHCR | ✅ | 🤝👤 | Public amd64 image `:<sha>` pullable anonymously |
 | 4 | First manual deploy (API + client) | 🟡 | 🤝 | Smoke tests green in prod |
-| 5 | CI/CD with OIDC (PR B) | ⬜ | 🤖👤 | Merge of PR B deploys automatically |
+| 5 | CI/CD with OIDC (PR B) | 🟡 | 🤖👤 | Merge of PR B deploys automatically |
 | 6 | Operability: rollback drill, logs, cost check | ⬜ | 🤝 | Rollback proven, runbook written |
 | 7 | EF Core + Azure SQL wiring | ⏸ | 🤖🤝 | Gated: when the first migration exists |
 | 8 | Azure OpenAI (triage) | ⏸ | 🤝 | Gated: when FR-022 is implemented |
@@ -255,7 +255,7 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 
 ---
 
-## Phase 5: CI/CD with OIDC (PR B, branch `deploy/azure-cicd`) ⬜
+## Phase 5: CI/CD with OIDC (PR B, branch `deploy/azure-cicd`) 🟡
 
 - [ ] 🤖 **Entra app plus federated credential** (🤝 approval, because it touches identity):
   - `APP_ID=$(az ad app create --display-name $CI_APP --query appId -o tsv)` and `az ad sp create --id $APP_ID`
@@ -263,7 +263,9 @@ The first publish from the laptop proves the Dockerfile and creates the package.
   - `az ad app federated-credential create --id $APP_ID --parameters '{"name":"gh-production","issuer":"https://token.actions.githubusercontent.com","subject":"repo:msdevpl/10xDevs4:environment:production","audiences":["api://AzureADTokenExchange"]}'`
 - [ ] 👤 GitHub → Settings → Environments → create `production`, with the deployment branch rule limited to `main`.
 - [ ] 🤖 Add environment secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` with `gh secret set --env production …`. No client secret is ever created.
-- [ ] 🤖 **`.github/workflows/deploy.yml`** (on push to `main`, plus `workflow_dispatch`, with `concurrency: production`):
+- [x] 🤖 **`.github/workflows/deploy.yml`** (on push to `main`, plus `workflow_dispatch`, with `concurrency: production`):
+  - _Written 2026-12-04, **untested** until the OIDC identity, the `production` environment and the `AZURE_*` secrets exist. It takes effect only after PR B is merged._
+  - _Added at the user's request:_ `paths-ignore` on the push trigger: `context/**`, `infra/**`, `**/*.md`, `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.agents/**`, `.idea/**`, `.10x-cli.json`, `skills-lock.json` and `.github/workflows/ci.yml`. A push that mixes these with other files still deploys, and `workflow_dispatch` is unaffected. Editing `deploy.yml` itself does deploy.
   1. `test`: build, test and format, same as ci.yml.
   2. `image`:
      - Permissions `packages: write`.
