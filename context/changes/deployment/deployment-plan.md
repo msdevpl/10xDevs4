@@ -257,12 +257,14 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 
 ## Phase 5: CI/CD with OIDC (PR B, branch `deploy/azure-cicd`) 🟡
 
-- [ ] 🤖 **Entra app plus federated credential** (🤝 approval, because it touches identity):
+- [x] 🤖 **Entra app plus federated credential** (🤝 approval, because it touches identity):
   - `APP_ID=$(az ad app create --display-name $CI_APP --query appId -o tsv)` and `az ad sp create --id $APP_ID`
   - `az role assignment create --assignee $APP_ID --role Contributor --scope $(az group show -n $RG --query id -o tsv)` (scoped to the resource group only)
+  - _Done 2026-12-04 (user-approved):_ app `gh-zgloszenia-deploy-mvp`, `appId` `aa8f49ff-bccc-4117-8e73-bfec73b0c7a7`, service principal object id `ed943472-1384-466a-aeb5-cb0395ca2446`. Contributor only on `rg-zgloszenia-mvp` ✅, and no client secret exists (`credential list` is 0) ✅. Guest accounts could create the app registration with no problems.
+  - The first federated credential got a wrong subject (`repo:nvironment:production`), because zsh read `$GH_REPO:e` as a modifier. It was deleted and recreated with `${GH_REPO}`; the verified subject is `repo:msdevpl/10xDevs4:environment:production` ✅. **Lesson:** write `${VAR}` before a colon in zsh.
   - `az ad app federated-credential create --id $APP_ID --parameters '{"name":"gh-production","issuer":"https://token.actions.githubusercontent.com","subject":"repo:msdevpl/10xDevs4:environment:production","audiences":["api://AzureADTokenExchange"]}'`
-- [ ] 👤 GitHub → Settings → Environments → create `production`, with the deployment branch rule limited to `main`.
-- [ ] 🤖 Add environment secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` with `gh secret set --env production …`. No client secret is ever created.
+- [x] 👤 GitHub → Settings → Environments → create `production` _(done by the agent via `gh api` with the user's approval: the deployment branch policy allows only `main`)_, with the deployment branch rule limited to `main`.
+- [x] 🤖 Add environment secrets `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and `AZURE_SUBSCRIPTION_ID` with `gh secret set --env production …`. No client secret is ever created.
 - [x] 🤖 **`.github/workflows/deploy.yml`** (on push to `main`, plus `workflow_dispatch`, with `concurrency: production`):
   - _Written 2026-12-04, **untested** until the OIDC identity, the `production` environment and the `AZURE_*` secrets exist. It takes effect only after PR B is merged._
   - _Added at the user's request:_ `paths-ignore` on the push trigger: `context/**`, `infra/**`, `**/*.md`, `AGENTS.md`, `CLAUDE.md`, `.claude/**`, `.agents/**`, `.idea/**`, `.10x-cli.json`, `skills-lock.json` and `.github/workflows/ci.yml`. A push that mixes these with other files still deploys, and `workflow_dispatch` is unaffected. Editing `deploy.yml` itself does deploy.
