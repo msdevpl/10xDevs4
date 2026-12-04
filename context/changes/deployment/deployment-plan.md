@@ -42,7 +42,7 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 | 1 | Code readiness (PR A) | 🟡 | 🤖 | PR A merged by user |
 | 2 | Provision Azure resources | ✅ (budget to re-verify) | 🤝 | All resources exist, budget alert set |
 | 3 | First image to GHCR | ✅ | 🤝👤 | Public amd64 image `:<sha>` pullable anonymously |
-| 4 | First manual deploy (API + client) | 🟡 | 🤝 | Smoke tests green in prod |
+| 4 | First manual deploy (API + client) | ✅ | 🤝 | Smoke tests green in prod |
 | 5 | CI/CD with OIDC (PR B) | 🟡 | 🤖👤 | Merge of PR B deploys automatically |
 | 6 | Operability: rollback drill, logs, cost check | ⬜ | 🤝 | Rollback proven, runbook written |
 | 7 | EF Core + Azure SQL wiring | ⏸ | 🤖🤝 | Gated: when the first migration exists |
@@ -197,7 +197,7 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 
 ---
 
-## Phase 4: First manual deploy 🟡 (🤝, the first production deploy is human-approved per infrastructure.md)
+## Phase 4: First manual deploy ✅ (🤝, the first production deploy is human-approved per infrastructure.md)
 
 - [x] **Create the Container App with a managed identity and its SQL connection string ready but unused:**
   - _Done 2026-12-04 (user-approved):_ revision `ca-zgloszenia-api-mvp--0000001`, image `…:4bfacc18909b03cf19ef974064faa04bdc001e90`. Principal id `8800f225-4bd4-44c8-b3ff-07ff4a69a753`. **FQDN: `ca-zgloszenia-api-mvp.thankfulplant-64cb81ea.polandcentral.azurecontainerapps.io`**. `SWA_HOST=lemon-wave-089137b0f.3.azurestaticapps.net`.
@@ -219,7 +219,7 @@ The first publish from the laptop proves the Dockerfile and creates the package.
   - Apply with `az containerapp update -n $APP -g $RG --yaml /tmp/app.yaml`.
   - Keep a copy without secrets in `infra/azure/containerapp.probes.yaml` for reference.
 - [x] **Database user for the app identity**
-  - _Done:_ `[ca-zgloszenia-api-mvp]` was created with `db_datareader` and `db_datawriter` only (verified from `sys.database_principals`). The plain `CREATE USER … FROM EXTERNAL PROVIDER` worked, so the `OBJECT_ID` fallback wasn't needed. ⏳ Removing the `dev-20261204` firewall rule is still pending. (the identity exists now):
+  - _Done:_ `[ca-zgloszenia-api-mvp]` was created with `db_datareader` and `db_datawriter` only (verified from `sys.database_principals`). The plain `CREATE USER … FROM EXTERNAL PROVIDER` worked, so the `OBJECT_ID` fallback wasn't needed. The `dev-20261204` firewall rule was removed on 2026-12-04 (only `AllowAzureServices` is left) ✅. (the identity exists now):
   - `sqlcmd -S $SQL.database.windows.net -d $DB --authentication-method ActiveDirectoryDefault -Q "CREATE USER [ca-zgloszenia-api-mvp] FROM EXTERNAL PROVIDER; ALTER ROLE db_datareader ADD MEMBER [ca-zgloszenia-api-mvp]; ALTER ROLE db_datawriter ADD MEMBER [ca-zgloszenia-api-mvp];"`
   - The app gets no DDL rights; migrations run from CI (Phase 7).
   - Then remove the temporary `dev-<date>` firewall rule.
@@ -251,7 +251,7 @@ The first publish from the laptop proves the Dockerfile and creates the package.
   - *`CREATE USER … FROM EXTERNAL PROVIDER` returns "Principal could not be resolved":* get the identity's client id with `az ad sp show --id <principalId> --query appId` and use `CREATE USER [ca-zgloszenia-api-mvp] FROM EXTERNAL PROVIDER WITH OBJECT_ID='<principalId>'`.
   - *`sqlcmd` login fails with error 40615:* your IP isn't in the firewall. Add the `dev-<date>` rule.
   - *`swa deploy` fails on macOS (StaticSitesClient binary):* skip the manual client deploy and let Phase 5 CI deploy the client.
-- **✔ Exit check:** all smoke tests pass. Record the FQDN, `SWA_HOST` and the image SHA in deploy-plan.md.
+- **✔ Exit check:** all smoke tests pass. Record the FQDN, `SWA_HOST` and the image SHA in deploy-plan.md. ✅ _2026-12-04: passed, including the browser checks. FQDN, `SWA_HOST` and the SHA are recorded above and go into deploy-plan.md in Phase 10._
 
 ---
 
