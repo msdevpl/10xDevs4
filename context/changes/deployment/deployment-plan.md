@@ -44,7 +44,7 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 | 3 | First image to GHCR | ✅ | 🤝👤 | Public amd64 image `:<sha>` pullable anonymously |
 | 4 | First manual deploy (API + client) | ✅ | 🤝 | Smoke tests green in prod |
 | 5 | CI/CD with OIDC (PR B) | ✅ | 🤖👤 | Merge of PR B deploys automatically |
-| 6 | Operability: rollback drill, logs, cost check | ⬜ | 🤝 | Rollback proven, runbook written |
+| 6 | Operability: rollback drill, logs, cost check | 🟡 (cost check waits for data) | 🤝 | Rollback proven, runbook written |
 | 7 | EF Core + Azure SQL wiring | ⏸ | 🤖🤝 | Gated: when the first migration exists |
 | 8 | Azure OpenAI (triage) | ⏸ | 🤝 | Gated: when FR-022 is implemented |
 | 9 | E-mail alerts for P1 (FR-023) | ⏸ | 🤝 | Gated: provider decision first |
@@ -299,16 +299,20 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 
 ---
 
-## Phase 6: Operability: rollback drill, logs, cost check ⬜
+## Phase 6: Operability: rollback drill, logs, cost check 🟡
 
-- [ ] 🤝 **Rollback drill:** `az containerapp update -n $APP -g $RG --image $IMAGE:<previous-sha>`, then smoke test, then roll forward again. Time it; the target is under 3 minutes. Client rollback: re-run deploy.yml with `workflow_dispatch` on the previous commit.
-- [ ] 🤖 Check the logs path: `az containerapp logs show -n $APP -g $RG --follow`, `--type system`, `az containerapp revision list -n $APP -g $RG -o table`, and `gh run view <id> --log-failed`.
+- [x] 🤝 **Rollback drill:** `az containerapp update -n $APP -g $RG --image $IMAGE:<previous-sha>`, then smoke test, then roll forward again. Time it; the target is under 3 minutes. Client rollback: re-run deploy.yml with `workflow_dispatch` on the previous commit.
+  - _Done 2026-12-04 (the user approved):_ rolled back `7a39d503` → `4bfacc18` and forward again. `update` returned in 18–19 s, and the new revision was **Healthy after 61 s**, within the 3-minute target. One end-to-end measurement showed 304 s to the first `200`, but the `curl` had no `--max-time` and one request hung (the roll-forward check, with a 5 s limit, got its first `200` after 18 s, probably served by the still-running old revision). So the measure to trust is revision health, about 1 minute. Production is back on `7a39d503…`, Healthy.
+  - Not exercised: the automatic rollback inside `deploy.yml`, because no deploy has failed after the login yet.
+- [x] 🤖 Check the logs path: `az containerapp logs show -n $APP -g $RG --follow`, `--type system`, `az containerapp revision list -n $APP -g $RG -o table`, and `gh run view <id> --log-failed`.
+  - _Done:_ all of them work. `--type system` only supports `--format json`, so the runbook says that. `--log-failed` showed the `AADSTS700213` error of the earlier failed run.
 - [ ] 🤖 **Cost sanity (after 48 h):**
   - `az consumption usage list --start-date … -o table`
   - Check workspace ingestion stays under the 0.5 GB/day cap.
   - Note: an open browser tab holding a SignalR WebSocket keeps one replica active, which costs about $10–15/month if it is open 24/7. Accept it. If the bill or morning latency is a concern, `minReplicas=1` is a 🤝 decision.
-- [ ] 🤖 Add the **tripwire reminders** to the runbook: `maxReplicas > 1` requires session affinity in the same PR (CLAUDE.md), and keep EF migrations additive.
-- **✔ Exit check:** the rollback was demonstrated and timed, the logs commands work, and no unexpected cost lines appear.
+- [x] 🤖 Add the **tripwire reminders** to the runbook _(written to `context/deployment/runbook.md`)_: `maxReplicas > 1` requires session affinity in the same PR (CLAUDE.md), and keep EF migrations additive.
+- ⏳ **Cost sanity (after 48 h) is not done yet:** `az consumption usage list` returned nothing 4 hours after the deploy (cost data lags), and the workspace cap is confirmed at 0.5 GB/day. The budget is **still not visible** through the CLI/REST (`budget list` is empty at both scopes), so it needs a 👤 look in the portal.
+- **✔ Exit check:** the rollback was demonstrated and timed, the logs commands work, and no unexpected cost lines appear. _Two of three met; the cost check waits for 48 h of data (about 2026-12-06)._
 
 ---
 
