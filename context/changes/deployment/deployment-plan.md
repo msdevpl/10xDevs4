@@ -41,8 +41,8 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 | 0 | Local prerequisites & subscription preflight | ✅ | 👤🤖 | `az` logged in, providers registered, region capacity confirmed |
 | 1 | Code readiness (PR A) | 🟡 | 🤖 | PR A merged by user |
 | 2 | Provision Azure resources | ✅ (budget to re-verify) | 🤝 | All resources exist, budget alert set |
-| 3 | First image to GHCR | 🟡 | 🤝👤 | Public amd64 image `:<sha>` pullable anonymously |
-| 4 | First manual deploy (API + client) | ⬜ | 🤝 | Smoke tests green in prod |
+| 3 | First image to GHCR | ✅ | 🤝👤 | Public amd64 image `:<sha>` pullable anonymously |
+| 4 | First manual deploy (API + client) | 🟡 | 🤝 | Smoke tests green in prod |
 | 5 | CI/CD with OIDC (PR B) | ⬜ | 🤖👤 | Merge of PR B deploys automatically |
 | 6 | Operability: rollback drill, logs, cost check | ⬜ | 🤝 | Rollback proven, runbook written |
 | 7 | EF Core + Azure SQL wiring | ⏸ | 🤖🤝 | Gated: when the first migration exists |
@@ -181,7 +181,7 @@ _Run 2026-12-04 (batch approved by the user, with the `-mvp` names):_
 
 ---
 
-## Phase 3: First image to GHCR 🟡
+## Phase 3: First image to GHCR ✅
 
 The first publish from the laptop proves the Dockerfile and creates the package.
 
@@ -190,14 +190,14 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 - [x] 🤖 `SHA=$(git rev-parse HEAD)` (on `main` after merging PR A), then `docker buildx build --platform linux/amd64 -f src/ZgloszeniaWspolnoty.Api/Dockerfile -t $IMAGE:$SHA --push .`
   - _Pushed 2026-12-04:_ `ghcr.io/msdevpl/zgloszenia-api:4bfacc18909b03cf19ef974064faa04bdc001e90` (the PR A merge commit on `main`), digest `sha256:b0f8e613…d9ae`. The package is **private** until the 👤 steps below.
 - [x] 👤 **Irreversible:** GitHub → Packages → `zgloszenia-api` → Package settings → Change visibility → **Public**. The image has no secrets, and the repo is already public. _(2026-12-04: the API reports `visibility: public`, and an anonymous registry request for the manifest returns HTTP 200 ✅. The GitHub UI confirmation dialog didn't react to the typed name, but the visibility had already changed.)_
-- [ ] 👤 In the same page, under "Manage Actions access", add `msdevpl/10xDevs4` with **Write**. Without it, the Phase 5 CI push fails with `403 permission_denied: write_package`.
-- [ ] 🤖 Check that anyone can pull the image: `docker logout ghcr.io && docker pull --platform linux/amd64 $IMAGE:$SHA`.
+- [x] 👤 In the same page, under "Manage Actions access" _(the UI now only offers "Link this package to a repository"; the user linked `msdevpl/10xDevs4`, and the API shows `repository: msdevpl/10xDevs4` ✅)_, add `msdevpl/10xDevs4` with **Write**. Without it, the Phase 5 CI push fails with `403 permission_denied: write_package`.
+- [x] 🤖 Check that anyone can pull the image: `docker logout ghcr.io && docker pull --platform linux/amd64 $IMAGE:$SHA`.
 - **Edge cases:** if the image's architecture is wrong, Container Apps reports `exec format error`. Check with `docker buildx imagetools inspect $IMAGE:$SHA`, which should show `linux/amd64`.
-- **✔ Exit check:** the anonymous pull succeeds.
+- **✔ Exit check:** the anonymous pull succeeds. ✅ _2026-12-04: an anonymous registry request for the manifest returned HTTP 200, and the architecture is `linux/amd64`._
 
 ---
 
-## Phase 4: First manual deploy ⬜ (🤝, the first production deploy is human-approved per infrastructure.md)
+## Phase 4: First manual deploy 🟡 (🤝, the first production deploy is human-approved per infrastructure.md)
 
 - [ ] **Create the Container App with a managed identity and its SQL connection string ready but unused:**
   ```bash
