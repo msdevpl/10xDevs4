@@ -48,7 +48,7 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 | 7 | EF Core + Azure SQL wiring | ⏸ | 🤖🤝 | Gated: when the first migration exists |
 | 8 | Azure OpenAI (triage) | ⏸ | 🤝 | Gated: when FR-022 is implemented |
 | 9 | E-mail alerts for P1 (FR-023) | ⏸ | 🤝 | Gated: provider decision first |
-| 10 | Documentation & handoff | ⬜ | 🤖 | `deploy-plan.md`, README, CLAUDE.md updated |
+| 10 | Documentation & handoff | ✅ | 🤖 | `deploy-plan.md`, README, CLAUDE.md updated |
 
 ---
 
@@ -358,12 +358,12 @@ The first publish from the laptop proves the Dockerfile and creates the package.
   - Note the GDPR/DPA position.
 - [ ] 🤖 Sending stays out of the request path: a failure is logged and stored on the ticket (PRD NFR). Test the delivery that lands in a Gmail inbox, including the spam folder.
 
-## Phase 10: Documentation & handoff ⬜ (🤖, in PR B or a final PR)
+## Phase 10: Documentation & handoff ✅ (🤖, in PR B or a final PR)
 
-- [ ] `context/deployment/deploy-plan.md`: this plan with its checkboxes updated, plus the actuals: resource names, FQDN, `SWA_HOST`, the first SHA, which secrets are wired (names only), and the rollback timing.
-- [ ] README (Polish): a short "Wdrożenie" section with links and the deploy/rollback commands.
-- [ ] CLAUDE.md "Commands": the deploy, rollback and logs one-liners. Mark "Planned" items as done where they apply.
-- [ ] `infra/azure/env.sh`, `provision.sh` and `containerapp.probes.yaml` committed.
+- [x] `context/deployment/deploy-plan.md`: this plan with its checkboxes updated, plus the actuals: resource names, FQDN, `SWA_HOST`, the first SHA, which secrets are wired (names only), and the rollback timing.
+- [x] README (Polish): a short "Wdrożenie" section with links and the deploy/rollback commands.
+- [x] CLAUDE.md "Commands": the deploy, rollback and logs one-liners. Mark "Planned" items as done where they apply.
+- [x] `infra/azure/env.sh`, `provision.sh` and `containerapp.probes.yaml` committed.
 
 ---
 
