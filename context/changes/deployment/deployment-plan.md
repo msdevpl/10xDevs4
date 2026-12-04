@@ -292,6 +292,7 @@ The first publish from the laptop proves the Dockerfile and creates the package.
   - *A new revision isn't created when the image is unchanged:* always deploy with a SHA tag, never `latest`.
 - [x] 🤖 PR B also carries `appsettings.Production.json` (Phase 4) and `infra/azure/*`. _Opened 2026-12-04 as [#14](https://github.com/msdevpl/10xDevs4/pull/14); CI is green ✅._
 - [ ] 🤖 **SWA PR previews** were not added: they are optional, and they need a decision (3-environment cap, UI-only).
+- ⚠ **First run of deploy.yml (run 47336872646, merge commit `7a39d503`), 2026-12-04:** `test` passed, but `image` failed: `denied: permission_denied: write_package` while pushing `ghcr.io/msdevpl/zgloszenia-api:7a39d503…`. `deploy-api` and `deploy-client` were skipped, so production is unchanged (still `4bfacc18…`, `/health` Healthy). Cause: linking the package to the repo didn't give Actions write access. A 👤 fix is needed in the package settings.
 - **✔ Exit check:** the user merges PR B, `gh run watch` shows deploy.yml green end-to-end, and prod serves the new SHA (`az containerapp show --query …image`).
 
 ---
