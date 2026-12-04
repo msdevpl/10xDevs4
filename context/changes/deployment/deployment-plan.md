@@ -199,7 +199,9 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 
 ## Phase 4: First manual deploy 🟡 (🤝, the first production deploy is human-approved per infrastructure.md)
 
-- [ ] **Create the Container App with a managed identity and its SQL connection string ready but unused:**
+- [x] **Create the Container App with a managed identity and its SQL connection string ready but unused:**
+  - _Done 2026-12-04 (user-approved):_ revision `ca-zgloszenia-api-mvp--0000001`, image `…:4bfacc18909b03cf19ef974064faa04bdc001e90`. Principal id `8800f225-4bd4-44c8-b3ff-07ff4a69a753`. **FQDN: `ca-zgloszenia-api-mvp.thankfulplant-64cb81ea.polandcentral.azurecontainerapps.io`**. `SWA_HOST=lemon-wave-089137b0f.3.azurestaticapps.net`.
+  - Deviation: `--registry-server ghcr.io` was dropped from `create`, because the CLI requires credentials with it. The image is public, so no registry config is needed and the pull works.
   ```bash
   az containerapp create -n $APP -g $RG --environment $CAE \
     --image $IMAGE:$SHA --registry-server ghcr.io \
@@ -210,20 +212,31 @@ The first publish from the laptop proves the Dockerfile and creates the package.
     --env-vars ASPNETCORE_ENVIRONMENT=Production ConnectionStrings__Default=secretref:sql-conn Cors__AllowedOrigins__0=https://$SWA_HOST
   ```
   The connection string has no password but stays a Container Apps secret, per the CLAUDE.md convention. Save the FQDN with `az containerapp show -n $APP -g $RG --query properties.configuration.ingress.fqdn -o tsv`.
-- [ ] **Probes:**
+- [x] **Probes:**
+  - _Done:_ Startup and Readiness probes on `/health` are applied via `az containerapp update --yaml`, and the reference copy is in `infra/azure/containerapp.probes.yaml`.
   - `az containerapp show -n $APP -g $RG -o yaml > /tmp/app.yaml`
   - Add `startupProbe` (HTTP `/health`, port 8080, `failureThreshold: 10`, `periodSeconds: 3`) and `readinessProbe` (HTTP `/health`).
   - Apply with `az containerapp update -n $APP -g $RG --yaml /tmp/app.yaml`.
   - Keep a copy without secrets in `infra/azure/containerapp.probes.yaml` for reference.
-- [ ] **Database user for the app identity** (the identity exists now):
+- [x] **Database user for the app identity**
+  - _Done:_ `[ca-zgloszenia-api-mvp]` was created with `db_datareader` and `db_datawriter` only (verified from `sys.database_principals`). The plain `CREATE USER … FROM EXTERNAL PROVIDER` worked, so the `OBJECT_ID` fallback wasn't needed. ⏳ Removing the `dev-20261204` firewall rule is still pending. (the identity exists now):
   - `sqlcmd -S $SQL.database.windows.net -d $DB --authentication-method ActiveDirectoryDefault -Q "CREATE USER [ca-zgloszenia-api-mvp] FROM EXTERNAL PROVIDER; ALTER ROLE db_datareader ADD MEMBER [ca-zgloszenia-api-mvp]; ALTER ROLE db_datawriter ADD MEMBER [ca-zgloszenia-api-mvp];"`
   - The app gets no DDL rights; migrations run from CI (Phase 7).
   - Then remove the temporary `dev-<date>` firewall rule.
-- [ ] **Client config:** 🤖 add `src/ZgloszeniaWspolnoty.Client/wwwroot/appsettings.Production.json` with `{ "ApiBaseAddress": "https://<FQDN>/" }`. The URL is not a secret. It is committed in PR B.
-- [ ] **Deploy the client manually:**
+- [x] **Client config:**
+  - _Done:_ `appsettings.Production.json` points at the FQDN above. It is committed in PR B. 🤖 add `src/ZgloszeniaWspolnoty.Client/wwwroot/appsettings.Production.json` with `{ "ApiBaseAddress": "https://<FQDN>/" }`. The URL is not a secret. It is committed in PR B.
+- [x] **Deploy the client manually:**
+  - _Done:_ `swa deploy` worked on macOS (it downloaded StaticSitesClient), with the token fetched from `az staticwebapp secrets list` and not stored anywhere.
   - `dotnet publish src/ZgloszeniaWspolnoty.Client -c Release -o publish/client`
   - `swa deploy publish/client/wwwroot --env production --deployment-token "$(az staticwebapp secrets list -n $SWA -g $RG --query properties.apiKey -o tsv)"`
-- [ ] **Smoke tests:**
+- [x] **Smoke tests:**
+  - _Results 2026-12-04 (curl):_
+    - `/health` returns `Healthy` ✅. A request through the ingress needed one retry cycle (the whole `curl --retry` took 51 s).
+    - CORS ✅: for the SWA origin it returns `access-control-allow-origin` plus `allow-credentials: true`, and an unknown origin gets no CORS header.
+    - SignalR negotiate returns 200 ✅. HTTP to HTTPS returns 301 ✅.
+    - SWA `/`, `/weather` and `/appsettings.Production.json` all return 200 ✅.
+    - The revision is Healthy, with 1 replica. The only log hit is the expected "Failed to determine the https port for redirect" warning.
+  - ⏳ **Browser checks (👤):** the page loads and `ApiStatusAlert` shows the API as OK; `/weather` updates live with a WebSocket 101 in DevTools; a hard refresh on `/weather` doesn't 404.
   - `curl -sf --retry 10 --retry-delay 5 --retry-all-errors https://$FQDN/health` returns `Healthy`. Allow 10–30 s for a cold start from zero replicas.
   - CORS: `curl -si -H "Origin: https://$SWA_HOST" https://$FQDN/health | grep -i access-control-allow-origin`
   - SignalR negotiate: `curl -si -X POST -H "Origin: https://$SWA_HOST" "https://$FQDN/hubs/weather/negotiate?negotiateVersion=1"` returns 200 and lists WebSockets.
