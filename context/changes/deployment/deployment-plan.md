@@ -189,7 +189,7 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 - [x] 🤖 `gh auth token | docker login ghcr.io -u msdevpl --password-stdin`
 - [x] 🤖 `SHA=$(git rev-parse HEAD)` (on `main` after merging PR A), then `docker buildx build --platform linux/amd64 -f src/ZgloszeniaWspolnoty.Api/Dockerfile -t $IMAGE:$SHA --push .`
   - _Pushed 2026-12-04:_ `ghcr.io/msdevpl/zgloszenia-api:4bfacc18909b03cf19ef974064faa04bdc001e90` (the PR A merge commit on `main`), digest `sha256:b0f8e613…d9ae`. The package is **private** until the 👤 steps below.
-- [ ] 👤 **Irreversible:** GitHub → Packages → `zgloszenia-api` → Package settings → Change visibility → **Public**. The image has no secrets, and the repo is already public.
+- [x] 👤 **Irreversible:** GitHub → Packages → `zgloszenia-api` → Package settings → Change visibility → **Public**. The image has no secrets, and the repo is already public. _(2026-12-04: the API reports `visibility: public`, and an anonymous registry request for the manifest returns HTTP 200 ✅. The GitHub UI confirmation dialog didn't react to the typed name, but the visibility had already changed.)_
 - [ ] 👤 In the same page, under "Manage Actions access", add `msdevpl/10xDevs4` with **Write**. Without it, the Phase 5 CI push fails with `403 permission_denied: write_package`.
 - [ ] 🤖 Check that anyone can pull the image: `docker logout ghcr.io && docker pull --platform linux/amd64 $IMAGE:$SHA`.
 - **Edge cases:** if the image's architecture is wrong, Container Apps reports `exec format error`. Check with `docker buildx imagetools inspect $IMAGE:$SHA`, which should show `linux/amd64`.
