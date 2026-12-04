@@ -172,7 +172,7 @@ _Run 2026-12-04 (batch approved by the user, with the `-mvp` names):_
   - `az sql server create -n $SQL -g $RG -l $SQL_LOC --enable-ad-only-auth --external-admin-principal-type User --external-admin-name "<your UPN>" --external-admin-sid $(az ad signed-in-user show --query id -o tsv)`
   - `az sql db create -g $RG -s $SQL -n $DB --service-objective Basic --backup-storage-redundancy Local`. Local redundancy keeps backups in Poland; Poland Central may not offer geo-redundant backup storage.
   - Firewall: `az sql server firewall-rule create -g $RG -s $SQL -n AllowAzureServices --start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0`. This is acceptable because auth is Entra-only, so a caller still needs a token for our tenant. Add a temporary `dev-<date>` rule for your current IP (`curl -s https://ifconfig.me`).
-- [x] 👤 **Budget alert** _(the user says it is set 2026-12-04; the agent could not see it via `az consumption budget list` or the REST API at subscription or resource-group scope, probably propagation delay. Re-check later.)_ (portal-only for e-mail notifications): Cost Management → Budgets → `$15/month` on `rg-zgloszenia-mvp`, alerts at 50%, 80% and 100% to your e-mail.
+- [x] 👤 **Budget alert** _(verified 2026-12-04 by the agent: budget `MonitorBudzet-Zgloszenia-MVP` exists on `rg-zgloszenia-mvp`, **15 EUR per billing month** (the unit is EUR, not USD). Alerts: **forecast >50%**, actual >80% and actual >100%, sent via the action group `Monitoring-zfloszenia-mvp` to one enabled e-mail receiver. Current spend 0 EUR. It was invisible earlier because of propagation delay.)_ (portal-only for e-mail notifications): Cost Management → Budgets → `$15/month` on `rg-zgloszenia-mvp`, alerts at 50%, 80% and 100% to your e-mail.
 - **Edge cases / support:**
   - *Your account is a personal Microsoft account (guest `#EXT#` in the tenant) and the SQL admin login fails:* create an Entra group `sg-zgloszenia-sql-admins`, add yourself, and set the **group** as admin with `az sql server ad-admin update` (`--object-id` = the group id). Enable Entra-only auth afterwards with `az sql server ad-only-auth enable`.
   - *Static Web Apps create says "location not available":* use `eastus2`, `centralus` or `westus2` (not `polandcentral`; `westeurope` refuses new customers).
@@ -311,8 +311,8 @@ The first publish from the laptop proves the Dockerfile and creates the package.
   - Check workspace ingestion stays under the 0.5 GB/day cap.
   - Note: an open browser tab holding a SignalR WebSocket keeps one replica active, which costs about $10–15/month if it is open 24/7. Accept it. If the bill or morning latency is a concern, `minReplicas=1` is a 🤝 decision.
 - [x] 🤖 Add the **tripwire reminders** to the runbook _(written to `context/deployment/runbook.md`)_: `maxReplicas > 1` requires session affinity in the same PR (CLAUDE.md), and keep EF migrations additive.
-- ⏳ **Cost sanity (after 48 h) is not done yet:** `az consumption usage list` returned nothing 4 hours after the deploy (cost data lags), and the workspace cap is confirmed at 0.5 GB/day. The budget is **still not visible** through the CLI/REST (`budget list` is empty at both scopes), so it needs a 👤 look in the portal.
-- **✔ Exit check:** the rollback was demonstrated and timed, the logs commands work, and no unexpected cost lines appear. _Two of three met; the cost check waits for 48 h of data (about 2026-12-06)._
+- ⏳ **Cost sanity (after 48 h) is not done yet:** `az consumption usage list` returned nothing 4 hours after the deploy (cost data lags), and the workspace cap is confirmed at 0.5 GB/day. The budget is now confirmed (see the Phase 2 budget step).
+- **✔ Exit check:** the rollback was demonstrated and timed, the logs commands work, and no unexpected cost lines appear. _Two of three met; the budget is verified, and the cost check waits for 48 h of data (about 2026-12-06)._
 
 ---
 
