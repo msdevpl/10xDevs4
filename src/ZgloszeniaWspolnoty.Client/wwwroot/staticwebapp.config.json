@@ -1,0 +1,30 @@
+{
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": [
+      "/_framework/*",
+      "/_content/*",
+      "/css/*",
+      "/lib/*",
+      "*.{css,js,json,wasm,dat,png,ico,svg,woff2}"
+    ]
+  },
+  "mimeTypes": {
+    ".wasm": "application/wasm",
+    ".dat": "application/octet-stream"
+  },
+  "routes": [
+    {
+      "route": "/index.html",
+      "headers": { "cache-control": "no-cache" }
+    },
+    {
+      "route": "/appsettings.json",
+      "headers": { "cache-control": "no-cache" }
+    },
+    {
+      "route": "/appsettings.Production.json",
+      "headers": { "cache-control": "no-cache" }
+    }
+  ]
+}

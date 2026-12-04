@@ -1,0 +1,62 @@
+name: CI
+
+# Pull-request checks only: no Azure access and no secrets.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build-test:
+    name: Build, test, format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore ZgloszeniaWspolnoty.slnx
+
+      - name: Build
+        run: dotnet build ZgloszeniaWspolnoty.slnx --no-restore -c Release
+
+      - name: Test
+        run: dotnet test ZgloszeniaWspolnoty.slnx --no-build -c Release
+
+      - name: Format check
+        run: dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes --no-restore
+
+      - name: Publish client
+        run: dotnet publish src/ZgloszeniaWspolnoty.Client -c Release -o publish/client
+
+  docker:
+    name: API image builds (no push)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Catches Dockerfile drift (new projects, SDK band) before merge.
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/ZgloszeniaWspolnoty.Api/Dockerfile
+          platforms: linux/amd64
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
