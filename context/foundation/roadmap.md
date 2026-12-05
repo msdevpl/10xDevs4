@@ -4,6 +4,7 @@ version: 1
 status: draft                    # draft | active | locked
 created: 2026-12-05
 updated: 2026-12-05
+tracker: https://github.com/msdevpl/10xDevs4/milestone/1
 prd_version: 1
 main_goal: speed
 top_blocker: time
@@ -234,29 +235,29 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 ## Backlog Handoff
 
-| Roadmap ID | Change ID                   | Suggested issue title                                              | Ready for `/10x-plan` | Notes |
-| ---------- | --------------------------- | ------------------------------------------------------------------ | --------------------- | ----- |
-| F-01       | sql-walking-skeleton        | Connect the API to SQL Server locally and Azure SQL with migrations | yes                   | Run `/10x-plan sql-walking-skeleton` |
-| S-01       | resident-login              | Sign in to seeded accounts with role-specific landing page          | no                    | Czeka na F-01 |
-| S-02       | submit-ticket-with-priority | Submit a ticket and see priority and target deadline               | no                    | Rozstrzygnij regułę „Do oceny” (PRD Otwarte pytanie 2); czeka na S-01 |
-| S-03       | safety-card-on-submit       | Show safety cards on ticket confirmation                           | no                    | Czeka na S-02 |
-| S-04       | community-ticket-list       | Browse community tickets without reporter identity                 | no                    | Czeka na S-02 |
-| S-05       | manager-ticket-queue        | Manager ticket queue sorted by deadline urgency                    | no                    | Czeka na S-02 |
-| S-06       | p1-email-alert              | E-mail the manager about new P1 tickets                            | no                    | Czeka na S-02 i konto e-mail z weryfikacją domeny |
-| S-07       | manager-status-change       | Manager changes ticket status, resident sees it                    | no                    | Czeka na S-04, S-05 |
-| S-08       | priority-correction         | Manager corrects priority with audit trail                         | no                    | Czeka na S-05 |
-| S-09       | assisted-ticket-entry       | Staff enters a ticket on behalf of a resident                      | no                    | Czeka na S-02 |
-| S-10       | account-creation            | Staff creates resident accounts                                    | no                    | Czeka na S-01 |
-| S-11       | ai-triage-suggestion        | AI triage suggestion for unclassified tickets                      | no                    | Czeka na S-08 i zasób Azure OpenAI (EU) |
+| Roadmap ID | Issue | Change ID                   | Suggested issue title                                              | Ready for `/10x-plan` | Notes |
+| ---------- | ----- | --------------------------- | ------------------------------------------------------------------ | --------------------- | ----- |
+| F-01       | [#17](https://github.com/msdevpl/10xDevs4/issues/17) | sql-walking-skeleton        | Connect the API to SQL Server locally and Azure SQL with migrations | yes                   | Run `/10x-plan sql-walking-skeleton` |
+| S-01       | [#18](https://github.com/msdevpl/10xDevs4/issues/18) | resident-login              | Sign in to seeded accounts with role-specific landing page          | no                    | Czeka na F-01 |
+| S-02       | [#19](https://github.com/msdevpl/10xDevs4/issues/19) | submit-ticket-with-priority | Submit a ticket and see priority and target deadline               | no                    | Rozstrzygnij regułę „Do oceny” (PRD Otwarte pytanie 2); czeka na S-01 |
+| S-03       | [#20](https://github.com/msdevpl/10xDevs4/issues/20) | safety-card-on-submit       | Show safety cards on ticket confirmation                           | no                    | Czeka na S-02 |
+| S-04       | [#21](https://github.com/msdevpl/10xDevs4/issues/21) | community-ticket-list       | Browse community tickets without reporter identity                 | no                    | Czeka na S-02 |
+| S-05       | [#22](https://github.com/msdevpl/10xDevs4/issues/22) | manager-ticket-queue        | Manager ticket queue sorted by deadline urgency                    | no                    | Czeka na S-02 |
+| S-06       | [#23](https://github.com/msdevpl/10xDevs4/issues/23) | p1-email-alert              | E-mail the manager about new P1 tickets                            | no                    | Czeka na S-02 i konto e-mail z weryfikacją domeny |
+| S-07       | [#24](https://github.com/msdevpl/10xDevs4/issues/24) | manager-status-change       | Manager changes ticket status, resident sees it                    | no                    | Czeka na S-04, S-05 |
+| S-08       | [#25](https://github.com/msdevpl/10xDevs4/issues/25) | priority-correction         | Manager corrects priority with audit trail                         | no                    | Czeka na S-05 |
+| S-09       | [#26](https://github.com/msdevpl/10xDevs4/issues/26) | assisted-ticket-entry       | Staff enters a ticket on behalf of a resident                      | no                    | Czeka na S-02 |
+| S-10       | [#27](https://github.com/msdevpl/10xDevs4/issues/27) | account-creation            | Staff creates resident accounts                                    | no                    | Czeka na S-01 |
+| S-11       | [#28](https://github.com/msdevpl/10xDevs4/issues/28) | ai-triage-suggestion        | AI triage suggestion for unclassified tickets                      | no                    | Czeka na S-08 i zasób Azure OpenAI (EU) |
 
 ## Open Roadmap Questions
 
-1. **Insight vs status quo** — dlaczego gotowe oprogramowanie dla wspólnot nie rozwiązuje tego problemu? — Owner: user. Block: roadmap-wide (nie blokuje planowania; dotyczy decyzji „kupić czy budować”).
-2. **Kiedy zgłoszenie dostaje „Do oceny”, skoro kategoria ma domyślny priorytet?** — czy kategoria jest obowiązkowa, czy istnieje kategoria bez priorytetu (np. „Inne”)? — Owner: user. Block: S-02 (pośrednio S-08, S-11).
-3. **Wartości startowe** — kategorie z domyślnymi priorytetami, katalog słów kluczowych, czasy reakcji P1–P4, termin oceny „Do oceny”. — Owner: user. Block: wdrożenie dla mieszkańców (nie planowanie S-02).
-4. **Zakres anonimizacji (FR-016, poza MVP)** — kto wywołuje anonimizację i co po niej zostaje. — Owner: user. Block: — (po MVP).
-5. **Treść kart bezpieczeństwa (FR-021)** — które atrybuty, jaka treść, kto zatwierdza. — Owner: user. Block: wdrożenie dla mieszkańców (nie planowanie S-03).
-6. **Zgody na zmiany w Azure** — tożsamość/role dla dostępu API do Azure SQL (F-01), zasób Azure OpenAI w UE (S-11) i konto usługi e-mail (S-06) wymagają Twojej decyzji przed wdrożeniem tych plastrów. — Owner: user. Block: F-01 (wdrożenie), S-06, S-11.
+1. **Insight vs status quo** — dlaczego gotowe oprogramowanie dla wspólnot nie rozwiązuje tego problemu? — Owner: user. Block: roadmap-wide (nie blokuje planowania; dotyczy decyzji „kupić czy budować”). — Issue: [#29](https://github.com/msdevpl/10xDevs4/issues/29)
+2. **Kiedy zgłoszenie dostaje „Do oceny”, skoro kategoria ma domyślny priorytet?** — czy kategoria jest obowiązkowa, czy istnieje kategoria bez priorytetu (np. „Inne”)? — Owner: user. Block: S-02 (pośrednio S-08, S-11). — Issue: [#30](https://github.com/msdevpl/10xDevs4/issues/30)
+3. **Wartości startowe** — kategorie z domyślnymi priorytetami, katalog słów kluczowych, czasy reakcji P1–P4, termin oceny „Do oceny”. — Owner: user. Block: wdrożenie dla mieszkańców (nie planowanie S-02). — Issue: [#31](https://github.com/msdevpl/10xDevs4/issues/31)
+4. **Zakres anonimizacji (FR-016, poza MVP)** — kto wywołuje anonimizację i co po niej zostaje. — Owner: user. Block: — (po MVP). — Issue: [#32](https://github.com/msdevpl/10xDevs4/issues/32)
+5. **Treść kart bezpieczeństwa (FR-021)** — które atrybuty, jaka treść, kto zatwierdza. — Owner: user. Block: wdrożenie dla mieszkańców (nie planowanie S-03). — Issue: [#33](https://github.com/msdevpl/10xDevs4/issues/33)
+6. **Zgody na zmiany w Azure** — tożsamość/role dla dostępu API do Azure SQL (F-01), zasób Azure OpenAI w UE (S-11) i konto usługi e-mail (S-06) wymagają Twojej decyzji przed wdrożeniem tych plastrów. — Owner: user. Block: F-01 (wdrożenie), S-06, S-11. — Issue: [#34](https://github.com/msdevpl/10xDevs4/issues/34)
 
 ## Parked
 
