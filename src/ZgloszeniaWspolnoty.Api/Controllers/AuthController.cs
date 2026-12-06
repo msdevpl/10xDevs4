@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using ZgloszeniaWspolnoty.Application.Auth;
 using ZgloszeniaWspolnoty.Contracts.Auth;
 
@@ -12,8 +13,10 @@ namespace ZgloszeniaWspolnoty.Api.Controllers;
 public sealed class AuthController(IAuthService authService) : ControllerBase
 {
     [HttpPost(AuthRoutes.Login)]
+    [EnableRateLimiting(LoginRateLimit.Policy)]
     [ProducesResponseType<AuthResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<AuthResponse>> Login(LoginRequest request, CancellationToken cancellationToken) =>
         ToActionResult(await authService.LoginAsync(request, cancellationToken));
 

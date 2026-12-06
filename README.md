@@ -75,6 +75,7 @@ src/
 tests/
   ZgloszeniaWspolnoty.Domain.Tests           testy jednostkowe domeny
   ZgloszeniaWspolnoty.Api.IntegrationTests   testy integracyjne API
+  ZgloszeniaWspolnoty.Client.Tests           testy jednostkowe logiki klienta (bez renderowania komponentów)
 context/                                   PRD, stack, notatki (dokumentacja projektu)
 ```
 
@@ -267,6 +268,7 @@ Każdy inny adres API wymaga zalogowania (polityka domyślna). Adres dostępny b
 ```bash
 dotnet test ZgloszeniaWspolnoty.slnx                                  # wszystkie
 dotnet test tests/ZgloszeniaWspolnoty.Api.IntegrationTests            # tylko integracyjne
+dotnet test tests/ZgloszeniaWspolnoty.Client.Tests                    # tylko klient
 dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~HealthEndpointTests"
 ```
 
@@ -281,6 +283,7 @@ Testy integracyjne uruchamiają API w pamięci, więc nie trzeba go wcześniej s
 | `ConnectionStrings:Default` | lokalnie `dotnet user-secrets`, w produkcji sekret Container Apps (`ConnectionStrings__Default`) | connection string do bazy SQL Server / Azure SQL |
 | `Jwt:Issuer`, `Jwt:Audience` | `Api/appsettings.json` | wystawca i odbiorca tokenów dostępu |
 | `Jwt:SigningKey` | lokalnie `dotnet user-secrets`, w produkcji sekret Container Apps `jwt-signing-key` w zmiennej `Jwt__SigningKey=secretref:jwt-signing-key` | klucz podpisu HS256, co najmniej 32 znaki; bez niego API nie startuje |
+| `RateLimiting:LoginPermitLimit` | domyślnie 10 (w kodzie), można nadpisać konfiguracją | liczba prób logowania na minutę z jednego adresu IP; ponad nią API zwraca 429 |
 | `Jwt:AccessTokenMinutes`, `Jwt:RefreshTokenHours` | domyślnie 15 i 12 (w kodzie), można nadpisać konfiguracją | czas ważności tokenu dostępu i tokenu odświeżania |
 | `SeedAccounts` | lokalnie `dotnet user-secrets`, w produkcji zmienne `SeedAccounts__N__Email`, `__DisplayName`, `__Role` oraz `SeedAccounts__N__Password=secretref:seed-password-N` (hasło jako sekret Container Apps) | konta startowe zakładane przy starcie API (sekcja „Konta startowe”) |
 

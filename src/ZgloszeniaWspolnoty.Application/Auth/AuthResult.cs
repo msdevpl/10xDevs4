@@ -12,7 +12,8 @@ public abstract record AuthResult
 
     public sealed record Success(AuthResponse Response) : AuthResult;
 
-    // Unknown e-mail or wrong password; the two are indistinguishable on purpose.
+    // Unknown e-mail or wrong password; same response and similar timing on purpose. Lockout
+    // (below) still confirms an existing account after 5 attempts: an accepted trade-off.
     public sealed record InvalidCredentials : AuthResult;
 
     // Too many failed sign-ins; the account is locked for a few minutes.

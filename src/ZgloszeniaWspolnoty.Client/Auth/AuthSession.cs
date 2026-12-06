@@ -1,3 +1,5 @@
+using System.Buffers.Text;
+using System.Text.Json;
 using ZgloszeniaWspolnoty.Contracts.Auth;
 
 namespace ZgloszeniaWspolnoty.Client.Auth;
@@ -159,10 +161,42 @@ public sealed class AuthSession(SessionStore store, AuthApiClient authApi, TimeP
 
     private async Task SetAsync(AuthResponse session)
     {
+        // Keep the expiry on this device's clock: comparing the server's absolute time with a
+        // device clock that runs fast would refresh before every request.
+        if (ReadLifetime(session.AccessToken) is { } lifetime)
+        {
+            session = session with { AccessTokenExpiresAt = timeProvider.GetUtcNow() + lifetime };
+        }
+
         current = session;
         loaded = true;
         await store.SaveAsync(session);
         UserChanged?.Invoke(session.User);
+    }
+
+    // The access token's lifetime (exp - iat in its payload), or null when it can't be read.
+    private static TimeSpan? ReadLifetime(string accessToken)
+    {
+        var parts = accessToken.Split('.');
+        if (parts.Length != 3)
+        {
+            return null;
+        }
+
+        try
+        {
+            using var payload = JsonDocument.Parse(Base64Url.DecodeFromChars(parts[1]));
+            var root = payload.RootElement;
+            return root.TryGetProperty("iat", out var iat) && iat.TryGetInt64(out var issuedAt)
+                && root.TryGetProperty("exp", out var exp) && exp.TryGetInt64(out var expiresAt)
+                && expiresAt > issuedAt
+                    ? TimeSpan.FromSeconds(expiresAt - issuedAt)
+                    : null;
+        }
+        catch (Exception ex) when (ex is FormatException or JsonException)
+        {
+            return null;
+        }
     }
 
     private async Task ClearAsync()

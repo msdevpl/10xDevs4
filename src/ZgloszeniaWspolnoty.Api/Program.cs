@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using ZgloszeniaWspolnoty.Api;
 using ZgloszeniaWspolnoty.Contracts.Auth;
 using ZgloszeniaWspolnoty.Infrastructure;
 using ZgloszeniaWspolnoty.Infrastructure.Identity;
@@ -52,6 +53,9 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
 // AllowAnonymous(), so a new endpoint can't be left unprotected by accident.
 builder.Services.AddAuthorizationBuilder()
     .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+// Per-IP limit on POST /api/auth/login (LoginRateLimit).
+builder.Services.AddLoginRateLimit(builder.Configuration);
 
 // Readiness probe used by the client, Azure Container Apps and the deploy smoke test.
 // The "database" check opens a connection through AppDbContext.
@@ -103,6 +107,9 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseCors(ClientCorsPolicy);
+
+// After UseForwardedHeaders, so the limiter partitions by the client IP, not the ingress.
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
