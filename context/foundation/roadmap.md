@@ -3,7 +3,7 @@ project: Sasiad-Zgloszenia
 version: 1
 status: draft                    # draft | active | locked
 created: 2026-12-05
-updated: 2026-12-06
+updated: 2026-12-07
 tracker: https://github.com/msdevpl/10xDevs4/milestone/1
 prd_version: 1
 main_goal: speed
@@ -94,7 +94,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - Jak Container App uwierzytelnia się do Azure SQL Entra-only (tożsamość zarządzana + użytkownik w bazie) i jak pipeline uruchamia migracje? Nadanie tożsamości lub ról w `rg-zgloszenia-mvp` wymaga Twojej zgody. — Owner: user. Block: no.
 - **Risk:** Stoi pierwszy, bo połączenie z bazą Entra-only z Container Apps to największe ryzyko infrastrukturalne. Gdy wyjdzie dopiero przy pierwszym plastrze, zablokuje north star. Zakres ograniczony do połączenia, migracji i health checku, bez modelu danych.
-- **Status:** in-progress
+- **Status:** done
 
 ## Slices
 
@@ -309,6 +309,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Asystent AI (czat) przy zgłaszaniu** — Why parked: PRD §Non-Goals (pomysły po MVP); w MVP zastępuje go karta bezpieczeństwa (S-03).
 - **Asystent głosowy (telefoniczny)** — Why parked: PRD §Non-Goals (kolejne fazy, po asystencie AI).
 - **Odświeżanie list na żywo (push z serwera)** — Why parked: PRD tego nie wymaga; przy ryzyku „czas” listy odświeżają się przy wejściu i ręcznie. Technologia zostaje w stacku na później.
+- **Logowanie przez Google** — Why parked: odłożone świadomie w S-01 (`resident-login`, plan: „What We're NOT Doing”); PRD v1 go nie przewiduje, a `tech-stack.md` (`auth_strategy`) zakłada brak zewnętrznego dostawcy tożsamości. S-01 zostawia furtkę: konta są identyfikowane e-mailem, a tokeny wydaje jedno miejsce (`ITokenService`). Wraca przez nową wersję PRD w kolejnym milestone'ie.
 
 ## Milestone History
 

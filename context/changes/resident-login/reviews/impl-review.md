@@ -81,7 +81,7 @@ Notes: every planned file and contract bullet matches. Unplanned code additions 
 - **Location**: context/foundation/roadmap.md
 - **Detail**: Plan "What We're NOT Doing" says the deferred Google sign-in slice "must be added to the roadmap via `/10x-roadmap`". No foundation document mentions Google (`grep -i google context/foundation/` is empty), so the deferral can get lost.
 - **Fix**: Run `/10x-roadmap` to add a Google sign-in slice after S-01 (it reuses `ITokenService`).
-- **Decision**: FIX QUEUED — run `/10x-roadmap` after triage (follow-ups/review-fixes.md)
+- **Decision**: FIXED — recorded in roadmap `## Parked` (2026-12-07): no PRD anchor, so not a slice; returns via a new PRD version in a later milestone
 
 ### F5 — No rate limiting on the auth endpoints; lockout can be kept up indefinitely
 
