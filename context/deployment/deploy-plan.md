@@ -8,7 +8,7 @@ State as of **2026-12-04**, updated 2026-12-06 by the change `sql-walking-skelet
 
 | Part | Resource | Region | Notes |
 |---|---|---|---|
-| API | Container App `ca-zgloszenia-api-mvp` in environment `cae-zgloszenia-mvp` | polandcentral | Consumption, 0.25 vCPU / 0.5 GB, replicas 0–1, system-assigned identity, probes on `/health` (startup timeout 10 s, readiness 3 s; `infra/azure/containerapp.probes.yaml`) |
+| API | Container App `ca-zgloszenia-api-mvp` in environment `cae-zgloszenia-mvp` | polandcentral | Consumption, 0.25 vCPU / 0.5 GB, replicas 0–1, system-assigned identity, probes on `/health` (startup and readiness timeout 10 s; `infra/azure/containerapp.probes.yaml`) |
 | Client | Static Web App `swa-zgloszenia-mvp` (Free) | eastus2 | westeurope refused new customers. It only holds static files, which are served from the edge |
 | Database | Azure SQL `sql-zgloszenia-mvp-qkxd`, DB `sqldb-zgloszenia-mvp` (Basic) | swedencentral | Entra-only auth, no SQL passwords; polandcentral is restricted for this subscription. Schema from EF Core migrations, applied by the `migrate` job in `deploy.yml` |
 | Logs | Log Analytics `log-zgloszenia-mvp` | polandcentral | 30-day retention, 0.5 GB/day cap |

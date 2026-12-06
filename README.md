@@ -84,7 +84,7 @@ context/                                   PRD, stack, notatki (dokumentacja pro
 - [.NET SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) lub nowszy 10.0.x (wersja przypięta w `global.json`)
 - IDE: JetBrains Rider, Visual Studio 2026 lub VS Code z rozszerzeniem C# Dev Kit
   (Visual Studio 2022 nie obsługuje .NET 10)
-- Docker Desktop: lokalny SQL Server 2022 działa w kontenerze (docker compose). Na Macu z Apple Silicon obraz `linux/amd64` uruchamia się przez Rosettę, więc w Docker Desktop musi być włączona opcja „Use Rosetta for x86_64/amd64 emulation on Apple Silicon”
+- Docker Desktop: lokalny SQL Server 2022 działa w kontenerze (docker compose), a testy integracyjne uruchamiają własny kontener SQL Server (Testcontainers). Na Macu z Apple Silicon obraz `linux/amd64` uruchamia się przez Rosettę, więc w Docker Desktop musi być włączona opcja „Use Rosetta for x86_64/amd64 emulation on Apple Silicon”
 
 Windows:
 
@@ -272,7 +272,7 @@ dotnet test tests/ZgloszeniaWspolnoty.Client.Tests                    # tylko kl
 dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~HealthEndpointTests"
 ```
 
-Testy integracyjne uruchamiają API w pamięci, więc nie trzeba go wcześniej startować. Jeśli API działa z tego samego katalogu, zatrzymaj je przed buildem, bo blokuje pliki w `bin/`.
+Testy integracyjne uruchamiają API w pamięci, więc nie trzeba go wcześniej startować. Wymagają za to działającego Dockera: na czas przebiegu startują jeden kontener SQL Server (Testcontainers), wspólny dla wszystkich testów, które dlatego wykonują się po kolei. Bazy z docker compose nie dotykają. Jeśli API działa z tego samego katalogu, zatrzymaj je przed buildem, bo blokuje pliki w `bin/`.
 
 ## Konfiguracja
 

@@ -19,8 +19,9 @@ namespace ZgloszeniaWspolnoty.Api.IntegrationTests;
 // pick up the developer's SeedAccounts from user-secrets. AccountSeederTests call the seeder directly.
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    // Same pinned tag as docker-compose.yml (context/foundation/lessons.md).
     private readonly MsSqlContainer _sqlServer =
-        new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+        new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU27-GDR2-ubuntu-22.04").Build();
 
     // Points at the app database, not master (the Testcontainers default), so the schema
     // never lands in the system database. Available after InitializeAsync.
@@ -63,9 +64,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     // Explicit, because WebApplicationFactory already has a public ValueTask DisposeAsync().
+    // Hosts first, then the database they may still use while shutting down.
     async Task IAsyncLifetime.DisposeAsync()
     {
-        await _sqlServer.DisposeAsync();
         await base.DisposeAsync();
+        await _sqlServer.DisposeAsync();
     }
 }

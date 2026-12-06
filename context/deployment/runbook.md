@@ -34,7 +34,7 @@ Client: run `deploy.yml` with `workflow_dispatch` on the previous good commit (t
 The `migrate` job in `deploy.yml` applies pending EF Core migrations to Azure SQL before the new image goes live.
 
 - **Order:** `test` → `image` and `migrate` in parallel → `deploy-api` (needs both) → `deploy-client`. A failed `migrate` stops the deploy, and production keeps the old image on the old schema.
-- **Steps:** `dotnet tool restore` → `dotnet ef migrations bundle … --self-contained -r linux-x64 -o efbundle` → OIDC `azure/login` → temporary firewall rule `gh-<run_id>-<run_attempt>` for the runner's IP → `./efbundle --connection "…;Authentication=Active Directory Default;…"` → delete the rule (`if: always()`).
+- **Steps:** `dotnet tool restore` → `dotnet restore src/ZgloszeniaWspolnoty.Api` (the bundle command builds without restoring, so a fresh runner fails with NETSDK1004 without it) → `dotnet ef migrations bundle … --self-contained -r linux-x64 -o efbundle` → OIDC `azure/login` → temporary firewall rule `gh-<run_id>-<run_attempt>` for the runner's IP → `./efbundle --connection "…;Authentication=Active Directory Default;…"` → delete the rule (`if: always()`).
 - **Identity:** the CI app `gh-zgloszenia-deploy-mvp` (same OIDC login as `deploy-api`), as the database user `[gh-zgloszenia-deploy-mvp]` with `db_ddladmin`, `db_datareader` and `db_datawriter`. The app identity `[ca-zgloszenia-api-mvp]` stays on `db_datareader` and `db_datawriter`, with no DDL rights.
 - **Schemas:** the account tables (all ASP.NET Core Identity tables and `RefreshTokens`) live in schema `identity`; every other table, including `__EFMigrationsHistory`, lives in `dbo`. `IDENTITY` is a reserved word in T-SQL, so raw SQL (sqlcmd, scripts in `infra/azure/sql/`, ad-hoc checks) must bracket it: `SELECT Name FROM [identity].AspNetRoles`. Unbracketed, SQL Server fails with `Msg 156: Incorrect syntax near the keyword 'identity'`. EF Core brackets it on its own, so migrations and app code need nothing.
 - **A rollback doesn't undo a migration.** Rolling the API back runs the old code on the new schema, which is why migrations stay additive. Reverting a migration is a human-approved, hand-written change, never part of a rollback.
@@ -42,6 +42,7 @@ The `migrate` job in `deploy.yml` applies pending EF Core migrations to Azure SQ
 
 ```bash
 dotnet tool restore
+dotnet restore src/ZgloszeniaWspolnoty.Api                               # bundle builds without restoring
 dotnet ef migrations bundle --project src/ZgloszeniaWspolnoty.Infrastructure --startup-project src/ZgloszeniaWspolnoty.Api --self-contained -r linux-x64 -o efbundle --force
 rm efbundle                                                               # never commit it
 ```
@@ -82,6 +83,8 @@ az sql server firewall-rule delete -g $RG -s $SQL -n $RULE
 - If `CREATE USER` returns "Principal could not be resolved", use the fallback in the script's comment: `CREATE USER [gh-zgloszenia-deploy-mvp] FROM EXTERNAL PROVIDER WITH OBJECT_ID = 'ed943472-1384-466a-aeb5-cb0395ca2446'` (the service principal's object id).
 - `sqlcmd` login error 40615 means the `dev-<date>` rule is missing for your current IP.
 
+**Accepted trade-off (2026-12-06):** `db_datareader` and `db_datawriter` let the CI identity read and change every table, including residents' personal data, which is more than schema migrations need (`db_ddladmin` plus writes to `__EFMigrationsHistory`). It is kept because data migrations will need read and write access, and because the same app is already Contributor on `rg-zgloszenia-mvp`, which in practice lets it reassign the SQL server's Entra admin, so narrowing the database roles alone would add little. Revisit when the RBAC of the CI app is narrowed (sql-walking-skeleton review, F5).
+
 ## Logs and state
 
 ```bash
@@ -92,7 +95,7 @@ az containerapp exec -n $APP -g $RG                                       # shel
 ```
 
 - Log Analytics `log-zgloszenia-mvp`: 30-day retention, 0.5 GB/day cap.
-- Probes on `/health` (reference copy: `infra/azure/containerapp.probes.yaml`): Startup with a 10 s timeout, period 3 s, 10 failures; Readiness with a 3 s timeout. `/health` checks the database with an 8 s limit, and the first Entra token plus the connection to swedencentral can take 5–10 s. Check the live values with `az containerapp show -n $APP -g $RG --query "properties.template.containers[0].probes"`.
+- Probes on `/health` (reference copy: `infra/azure/containerapp.probes.yaml`): Startup with a 10 s timeout, period 3 s, 10 failures; Readiness with a 10 s timeout, period 10 s, 3 failures. Both timeouts sit above the 8 s limit of the database check in `/health`, and the first Entra token plus the connection to swedencentral can take 5–10 s. Check the live values with `az containerapp show -n $APP -g $RG --query "properties.template.containers[0].probes"`.
 - The expected warning `Failed to determine the https port for redirect` is harmless (TLS ends at the ingress).
 
 ## Secrets and startup accounts

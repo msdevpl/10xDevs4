@@ -318,7 +318,7 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 
 ## Phase 7 ✅: EF Core + Azure SQL wiring (starts when the first entity or migration is introduced)
 
-_Delivered by the change `sql-walking-skeleton` (`context/changes/sql-walking-skeleton/`), 2026-12-06. Data Protection keys in the database move to S-01 (resident-login), the first feature that needs them. Production verification follows the merge of that change's PR._
+_Delivered by the change `sql-walking-skeleton` (`context/changes/sql-walking-skeleton/`), 2026-12-06. Data Protection keys in the database move to S-01 (resident-login), the first feature that needs them. Verified in production after PR #36 and the fix in PR #37 (Deploy run 47601715721, 2026-12-06): `InitialCreate` applied, `/health` Healthy, no leftover firewall rules._
 
 - [x] 🤖 `Microsoft.EntityFrameworkCore.SqlServer` in Infrastructure, with `UseSqlServer(conn, o => o.EnableRetryOnFailure())`. Basic DTU sees transient throttling.
 - [x] 🤖 `AddHealthChecks().AddDbContextCheck<AppDbContext>()` in `Program.cs`. Raise the startup probe tolerance, because the first Entra token plus connection can take 5–10 s.
@@ -330,7 +330,7 @@ _Delivered by the change `sql-walking-skeleton` (`context/changes/sql-walking-sk
   - _Done:_ idempotent script `infra/azure/sql/ci-migrations-user.sql`, run by the agent only after the user's explicit approval; the command sequence is in `context/deployment/runbook.md` (Migrations).
 - [x] 🤖 **Migrations job in deploy.yml, before `deploy-api`:**
   - _Done:_ job `migrate` (`needs: test`, in parallel with `image`); `deploy-api` needs both. The firewall rule is `gh-<run_id>-<run_attempt>`.
-  - `dotnet ef migrations bundle --self-contained -r linux-x64`
+  - `dotnet restore src/ZgloszeniaWspolnoty.Api` (the bundle builds without restoring), then `dotnet ef migrations bundle --self-contained -r linux-x64`
   - After the OIDC login, add a temporary firewall rule for the runner's IP.
   - `./efbundle --connection "Server=tcp:…;Authentication=Active Directory Default;…"` (uses the az CLI login).
   - Always delete the firewall rule (`if: always()`).

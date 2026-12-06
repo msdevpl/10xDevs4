@@ -322,6 +322,8 @@ If `CREATE USER` returns "Principal could not be resolved", use the `WITH OBJECT
     6. add firewall rule `gh-${{ github.run_id }}-${{ github.run_attempt }}` for the runner IP (`curl -sf https://api.ipify.org`)
     7. `./efbundle --connection "Server=tcp:$SQL.database.windows.net,1433;Database=$DB;Authentication=Active Directory Default;Encrypt=True;"`
     8. delete the rule with `if: always()`, tolerating a rule that was never created
+
+  _Deviation (a2b773d, PR #37): `deploy.yml` also runs `dotnet restore src/ZgloszeniaWspolnoty.Api` between steps 3 and 4. `migrations bundle` builds without restoring, so the first Deploy after the merge (run 47600882666) failed on a fresh runner with NETSDK1004. Criterion 3.2 ran the bundle on an already restored checkout and couldn't catch it. Found in the implementation review (`reviews/impl-review.md`, F3)._
 - `deploy-api` changes to `needs: [image, migrate]`.
 - `deploy-api` smoke test: add `--max-time 15` to the `/health` curl, so a slow check can't stretch the 12 retries (the runbook already says "Always use `--max-time`").
 - `image` and `migrate` run in parallel after `test`.

@@ -3,14 +3,16 @@
 #   docker compose up -d --wait
 services:
   sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    # Pinned (context/foundation/lessons.md); keep in step with ApiFactory and bump in its own commit.
+    image: mcr.microsoft.com/mssql/server:2022-CU27-GDR2-ubuntu-22.04
     # SQL Server ships only for amd64; on Apple Silicon Docker Desktop runs it through Rosetta.
     platform: linux/amd64
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env (cp .env.example .env)}
     ports:
-      - "1433:1433"
+      # Loopback only: sa must not be reachable from the network (shared or public Wi-Fi).
+      - "127.0.0.1:1433:1433"
     volumes:
       - sqlserver-data:/var/opt/mssql
     healthcheck:
