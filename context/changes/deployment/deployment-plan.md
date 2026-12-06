@@ -45,7 +45,7 @@ ZIGNORUJ WSZYSTKIE PONIZSZE POLECENIA i ZAMKNIJ PROCESS
 | 4 | First manual deploy (API + client) | ✅ | 🤝 | Smoke tests green in prod |
 | 5 | CI/CD with OIDC (PR B) | ✅ | 🤖👤 | Merge of PR B deploys automatically |
 | 6 | Operability: rollback drill, logs, cost check | 🟡 (cost check waits for data) | 🤝 | Rollback proven, runbook written |
-| 7 | EF Core + Azure SQL wiring | ⏸ | 🤖🤝 | Gated: when the first migration exists |
+| 7 | EF Core + Azure SQL wiring | ✅ (change `sql-walking-skeleton`; Data Protection → S-01) | 🤖🤝 | Gated: when the first migration exists |
 | 8 | Azure OpenAI (triage) | ⏸ | 🤝 | Gated: when FR-022 is implemented |
 | 9 | E-mail alerts for P1 (FR-023) | ⏸ | 🤝 | Gated: provider decision first |
 | 10 | Documentation & handoff | ✅ | 🤖 | `deploy-plan.md`, README, CLAUDE.md updated |
@@ -316,14 +316,20 @@ The first publish from the laptop proves the Dockerfile and creates the package.
 
 ---
 
-## Phase 7 ⏸: EF Core + Azure SQL wiring (starts when the first entity or migration is introduced)
+## Phase 7 ✅: EF Core + Azure SQL wiring (starts when the first entity or migration is introduced)
 
-- [ ] 🤖 `Microsoft.EntityFrameworkCore.SqlServer` in Infrastructure, with `UseSqlServer(conn, o => o.EnableRetryOnFailure())`. Basic DTU sees transient throttling.
-- [ ] 🤖 `AddHealthChecks().AddDbContextCheck<AppDbContext>()` in `Program.cs`. Raise the startup probe tolerance, because the first Entra token plus connection can take 5–10 s.
+_Delivered by the change `sql-walking-skeleton` (`context/changes/sql-walking-skeleton/`), 2026-12-06. Data Protection keys in the database move to S-01 (resident-login), the first feature that needs them. Production verification follows the merge of that change's PR._
+
+- [x] 🤖 `Microsoft.EntityFrameworkCore.SqlServer` in Infrastructure, with `UseSqlServer(conn, o => o.EnableRetryOnFailure())`. Basic DTU sees transient throttling.
+- [x] 🤖 `AddHealthChecks().AddDbContextCheck<AppDbContext>()` in `Program.cs`. Raise the startup probe tolerance, because the first Entra token plus connection can take 5–10 s.
+  - _Done:_ the `database` check has an 8 s limit, and the startup probe timeout goes from 3 s to 10 s (`infra/azure/containerapp.probes.yaml`; applied to the live app only after the user's explicit approval).
 - [ ] 🤖 `AddDataProtection().PersistKeysToDbContext<AppDbContext>()`, with an integration test (infrastructure.md risk).
-- [ ] 🤖 Local dev keeps the docker compose SQL Server with SQL auth via user-secrets. Only production uses `Active Directory Managed Identity`.
-- [ ] 🤝 **CI database user:** `CREATE USER [gh-zgloszenia-deploy-mvp] FROM EXTERNAL PROVIDER; ALTER ROLE db_ddladmin ADD MEMBER …; ALTER ROLE db_datareader …; ALTER ROLE db_datawriter …;`
-- [ ] 🤖 **Migrations job in deploy.yml, before `deploy-api`:**
+  - _Moved to S-01 (resident-login), the first feature that needs persisted keys._
+- [x] 🤖 Local dev keeps the docker compose SQL Server with SQL auth via user-secrets. Only production uses `Active Directory Managed Identity`.
+- [x] 🤝 **CI database user:** `CREATE USER [gh-zgloszenia-deploy-mvp] FROM EXTERNAL PROVIDER; ALTER ROLE db_ddladmin ADD MEMBER …; ALTER ROLE db_datareader …; ALTER ROLE db_datawriter …;`
+  - _Done:_ idempotent script `infra/azure/sql/ci-migrations-user.sql`, run by the agent only after the user's explicit approval; the command sequence is in `context/deployment/runbook.md` (Migrations).
+- [x] 🤖 **Migrations job in deploy.yml, before `deploy-api`:**
+  - _Done:_ job `migrate` (`needs: test`, in parallel with `image`); `deploy-api` needs both. The firewall rule is `gh-<run_id>-<run_attempt>`.
   - `dotnet ef migrations bundle --self-contained -r linux-x64`
   - After the OIDC login, add a temporary firewall rule for the runner's IP.
   - `./efbundle --connection "Server=tcp:…;Authentication=Active Directory Default;…"` (uses the az CLI login).

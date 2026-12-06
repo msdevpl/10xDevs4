@@ -6,8 +6,8 @@ namespace ZgloszeniaWspolnoty.Api.IntegrationTests;
 // In Azure Container Apps the ingress terminates TLS and forwards plain HTTP with
 // X-Forwarded-Proto: https. The API must honour that header, otherwise UseHttpsRedirection
 // would answer every request with a redirect.
-public class ForwardedHeadersTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+[Collection("Api")]
+public class ForwardedHeadersTests(ApiFactory factory)
 {
     // With a known HTTPS port, UseHttpsRedirection redirects plain HTTP requests
     // (without it, the redirect is skipped and these tests would prove nothing).

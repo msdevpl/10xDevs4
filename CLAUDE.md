@@ -27,6 +27,16 @@ dotnet test tests/ZgloszeniaWspolnoty.Api.IntegrationTests
 dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~WeatherHubTests"   # single class/test
 dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes                           # style check against .editorconfig
 ```
+
+EF Core migrations (dotnet-ef pinned in `.config/dotnet-tools.json`; local SQL Server via `docker compose up -d`, setup in README.md):
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/ZgloszeniaWspolnoty.Infrastructure --startup-project src/ZgloszeniaWspolnoty.Api --output-dir Persistence/Migrations
+dotnet ef database update --project src/ZgloszeniaWspolnoty.Infrastructure --startup-project src/ZgloszeniaWspolnoty.Api
+dotnet ef migrations has-pending-model-changes --project src/ZgloszeniaWspolnoty.Infrastructure --startup-project src/ZgloszeniaWspolnoty.Api   # CI fails if the model changed without a migration
+```
+Production migrations run only in the `migrate` job of `deploy.yml` (an EF bundle, as the CI identity); never apply them to Azure SQL by hand.
 Running locally (API and client in two terminals, ports): see README.md, section "Uruchomienie".
 
 Deploy and operate (Azure; names in `infra/azure/env.sh`, details in `context/deployment/runbook.md`):
@@ -51,8 +61,9 @@ A running API locks files in `bin/`. Stop it before building or testing from the
 - **Health:** `GET /health` is the readiness probe. The client's `ApiStatusAlert` uses it. Register dependency checks (e.g. a DbContext check) in `Program.cs`.
 - **UI:** MudBlazor (MIT) is the only component library for the client (decision 2026-12-04, reasons in tech-stack.md). Build new UI from MudBlazor components (`MudDataGrid` for lists, `MudForm`/`EditForm` with DataAnnotations, `MudDialog`, `MudChip` for P1–P4) instead of Bootstrap classes or hand-written CSS. Don't add Tailwind or a second component library. Keep the package version pinned in the Client csproj, and don't upgrade the major version before the MVP deadline.
 - **AI provider:** production always uses Azure OpenAI in the EU (ticket descriptions may contain personal data). The provider is configuration behind `IChatClient` (`Ai:Provider` = `AzureOpenAI` | `OpenAICompatible`, plus `Ai:Endpoint`, `Ai:Model`, key in user-secrets). OpenRouter is allowed only in Development, with synthetic ticket descriptions, never real resident data. Don't add LiteLLM or another AI gateway in the MVP. Decision and reasons in tech-stack.md.
-- **Deployed (2026-12-04):** API on Container Apps (polandcentral), client on Static Web Apps (eastus2), Azure SQL Basic provisioned in swedencentral (Entra-only; no code uses it yet), CI/CD with GitHub Actions and OIDC. See `context/deployment/deploy-plan.md`.
-- **Planned, not implemented yet:** migrating the client from the template's Bootstrap to MudBlazor, EF Core + Azure SQL (local SQL Server via docker compose), ASP.NET Core Identity + custom JWT with refresh tokens, sent in the body/Authorization header (cross-origin, so no cookies), Azure OpenAI triage via `Microsoft.Extensions.AI`, and SendGrid P1 e-mail alerts.
+- **Deployed (2026-12-04):** API on Container Apps (polandcentral), client on Static Web Apps (eastus2), Azure SQL Basic in swedencentral (Entra-only, the API connects with its managed identity), CI/CD with GitHub Actions and OIDC. See `context/deployment/deploy-plan.md`.
+- **EF Core + Azure SQL (2026-12-06):** `AppDbContext` in `Infrastructure/Persistence`, `/health` checks the database, local SQL Server via docker compose, and migrations applied in production by the `migrate` job in `deploy.yml` before `deploy-api`. Details in `context/deployment/runbook.md` (Migrations).
+- **Planned, not implemented yet:** migrating the client from the template's Bootstrap to MudBlazor, ASP.NET Core Identity + custom JWT with refresh tokens, sent in the body/Authorization header (cross-origin, so no cookies), Azure OpenAI triage via `Microsoft.Extensions.AI`, and SendGrid P1 e-mail alerts.
 
 ## Tests
 
@@ -61,45 +72,52 @@ A running API locks files in `bin/`. Stop it before building or testing from the
 
 <!-- BEGIN @przeprogramowani/10x-cli -->
 
-## 10xDevs AI Toolkit - Module 2, Lesson 1
+## 10xDevs AI Toolkit - Module 2, Lesson 2
 
-Move from sprint-zero setup to project orchestration with the **roadmap chain**:
+Turn one roadmap item into the first implementation cycle with the **change planning chain**:
 
 ```
-(Module 1 foundation docs) -> /10x-roadmap -> backlog-ready roadmap items
+/10x-roadmap -> /10x-new -> /10x-plan -> /10x-plan-review -> /10x-implement
 ```
 
-`/10x-roadmap` is the lesson focus. `/10x-new` is intentionally introduced in Module 2, Lesson 2, when a selected roadmap item becomes an implementation change folder.
+`/10x-new`, `/10x-plan`, `/10x-plan-review`, and `/10x-implement` are the lesson focus. `/10x-frame` and `/10x-research` are not required rituals here; they are escalation paths introduced in the next lesson.
 
 ### Task Router - Where to start
 
 | Skill | Use it when |
 | --- | --- |
-| **Roadmap (lesson focus)** | |
-| `/10x-roadmap` | You have `context/foundation/prd.md` and a scaffolded project baseline, and you need a vertical-first MVP roadmap. The skill reads the PRD, inspects the code baseline, uses available foundation docs such as `tech-stack.md`, `infrastructure.md`, and `deploy-plan.md`, then writes `context/foundation/roadmap.md`. Use it BEFORE creating per-change folders or implementation plans. |
-| **Re-run upstream if needed** | |
-| `/10x-shape` / `/10x-prd` / `/10x-tech-stack-selector` / `/10x-bootstrapper` / `/10x-agents-md` / `/10x-infra-research` | Bundled from Module 1 so foundation contracts can be fixed before roadmap sequencing. If roadmap generation exposes a PRD gap, repair the PRD before pretending the backlog is ready. |
+| **Change setup (lesson focus)** | |
+| `/10x-new <change-id>` | You selected a roadmap item and need a stable change folder. Creates `context/changes/<change-id>/change.md` so planning, implementation, progress, commits, and later review all share one identity. Use AFTER roadmap selection, BEFORE `/10x-plan`. |
+| **Planning (lesson focus)** | |
+| `/10x-plan <change-id>` | You have a change folder and need a reviewable implementation plan. Reads roadmap context, foundation docs, codebase evidence, and any existing change notes; writes `plan.md` and `plan-brief.md` with phases, file contracts, success criteria, and `## Progress`. |
+| **Plan readiness (lesson focus)** | |
+| `/10x-plan-review <change-id>` | You have `plan.md` and need a light pre-code readiness check. Use it to catch missing end state, weak contracts, malformed progress, scope drift, or blind spots before code changes begin. |
+| **Implementation (lesson focus)** | |
+| `/10x-implement <change-id> phase <n>` | You have an approved plan and want to execute one phase with verification, manual gate, commit ritual, and SHA write-back to `## Progress`. |
+| **Lifecycle closure** | |
+| `/10x-archive <change-id>` | A change is merged or intentionally closed. Move it out of active `context/changes/` into archive state. |
 
 ### How the chain hands off
 
-- `/10x-roadmap` bridges product and implementation. It does not choose frameworks, design schemas, or write a per-change implementation plan.
-- The output is `context/foundation/roadmap.md`: ordered milestones, vertical slices, bounded foundations, dependencies, unknowns, risk, and backlog handoff fields.
-- Roadmap items should receive stable human-readable identifiers in backlog tools. The actual `context/changes/<change-id>/` folder is created in Lesson 2 with `/10x-new`.
+- `/10x-new` creates the durable change identity.
+- `/10x-plan` turns that identity into an implementation contract.
+- `/10x-plan-review` checks the plan before the agent mutates code.
+- `/10x-implement` executes one planned phase, verifies, asks for manual confirmation when needed, commits, and records progress.
 
-### Roadmap boundaries
+### Lesson boundaries
 
-- Default to vertical slices: user-visible outcomes that cross UI, data, business logic, and integrations.
-- Horizontal work is allowed only as a bounded enabler that names the downstream vertical milestone it unlocks.
-- Avoid orphan horizontal work such as "build the whole database", "build all API endpoints", or "design the whole UI" before the first user-visible flow.
-- Roadmap is not a calendar estimate. Do not invent dates, story points, or sprint velocity unless the user explicitly asks for a separate planning artifact.
+- Plan is the default router after roadmap selection. Start with `/10x-plan` unless the problem is unclear or external evidence is blocking.
+- Do not run `/10x-frame + /10x-research` as ceremony for every change.
+- Do not turn this lesson into a full end-to-end product build. A checkpoint with a planned and partially or fully implemented stream is valid.
+- Code review of the implemented diff belongs to Lesson 3 via `/10x-impl-review`.
+- Lifecycle closure via `/10x-archive` after a change is merged or intentionally closed.
 
-### Foundation paths used by this lesson
+### Paths used by this lesson
 
-- `context/foundation/prd.md` - input
-- `context/foundation/tech-stack.md` - optional input
-- `context/foundation/infrastructure.md` - optional input
-- `context/deployment/deploy-plan.md` - optional input
-- `context/foundation/roadmap.md` - output
+- `context/foundation/roadmap.md` - upstream roadmap
+- `context/changes/<change-id>/change.md` - change identity
+- `context/changes/<change-id>/plan.md` - implementation contract
+- `context/changes/<change-id>/plan-brief.md` - compressed handoff
 - `context/foundation/lessons.md` - recurring rules and pitfalls
 - `docs/reference/contract-surfaces.md` - load-bearing names registry
 

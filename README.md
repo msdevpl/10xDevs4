@@ -83,7 +83,7 @@ context/                                   PRD, stack, notatki (dokumentacja pro
 - [.NET SDK 10.0.404](https://dotnet.microsoft.com/download/dotnet/10.0) lub nowszy 10.0.x (wersja przypięta w `global.json`)
 - IDE: JetBrains Rider, Visual Studio 2026 lub VS Code z rozszerzeniem C# Dev Kit
   (Visual Studio 2022 nie obsługuje .NET 10)
-- Docker Desktop, gdy dojdzie lokalny SQL Server (docker compose)
+- Docker Desktop: lokalny SQL Server 2022 działa w kontenerze (docker compose). Na Macu z Apple Silicon obraz `linux/amd64` uruchamia się przez Rosettę, więc w Docker Desktop musi być włączona opcja „Use Rosetta for x86_64/amd64 emulation on Apple Silicon”
 
 Windows:
 
@@ -116,11 +116,45 @@ dotnet run --project src/ZgloszeniaWspolnoty.Client --launch-profile http
 
 Zamiast `dotnet run` można użyć `dotnet watch`, który przeładowuje aplikację po zmianach w kodzie.
 
+### Baza danych (lokalnie)
+
+Lokalnie API korzysta z SQL Server 2022 w kontenerze. Jednorazowa konfiguracja, taka sama na macOS i Windows:
+
+```bash
+# 1. Hasło administratora (sa) bazy. Plik .env nie trafia do repozytorium.
+cp .env.example .env               # potem ustaw w .env MSSQL_SA_PASSWORD
+
+# 2. Start kontenera (dane przetrwają restart w wolumenie sqlserver-data)
+docker compose up -d
+
+# 3. Connection string dla API, w user-secrets (to samo hasło co w .env)
+dotnet user-secrets set ConnectionStrings:Default "Server=localhost,1433;Database=ZgloszeniaWspolnoty;User Id=sa;Password=<hasło>;TrustServerCertificate=True" --project src/ZgloszeniaWspolnoty.Api
+
+# 4. Narzędzie dotnet-ef w wersji przypiętej w .config/dotnet-tools.json
+dotnet tool restore
+
+# 5. Utworzenie bazy i zastosowanie migracji
+dotnet ef database update --project src/ZgloszeniaWspolnoty.Infrastructure --startup-project src/ZgloszeniaWspolnoty.Api
+```
+
+Hasło musi spełniać politykę SQL Server (co najmniej 8 znaków z trzech z czterech grup: wielkie litery, małe litery, cyfry, symbole). Przy słabszym haśle kontener kończy pracę zaraz po starcie, a `docker compose logs sqlserver` pokazuje przyczynę.
+
+Na co dzień wystarczy `docker compose up -d` przed uruchomieniem API i `docker compose stop` po pracy. `docker compose down -v` usuwa także wolumen z danymi.
+
+Nowa migracja po zmianie modelu EF Core:
+
+```bash
+dotnet ef migrations add <NazwaMigracji> --project src/ZgloszeniaWspolnoty.Infrastructure --startup-project src/ZgloszeniaWspolnoty.Api --output-dir Persistence/Migrations
+dotnet ef database update --project src/ZgloszeniaWspolnoty.Infrastructure --startup-project src/ZgloszeniaWspolnoty.Api
+```
+
+Migracje trafiają do `src/ZgloszeniaWspolnoty.Infrastructure/Persistence/Migrations`. `.editorconfig` oznacza ten katalog jako kod generowany, więc `dotnet format` go pomija i po `migrations add` nie trzeba niczego poprawiać ręcznie. Migracje mają być wyłącznie addytywne: wycofanie wdrożenia uruchamia starszy kod na nowym schemacie.
+
 Przydatne adresy API:
 
 | Adres | Opis |
 |---|---|
-| `GET /health` | stan API (`Healthy`), z niego korzysta klient |
+| `GET /health` | stan API i połączenia z bazą danych (`Healthy` albo `Unhealthy` z kodem 503), z niego korzysta klient |
 | `GET /weatherforecast` | dane demonstracyjne |
 | `/hubs/weather` | hub SignalR, co kilka sekund wysyła nowe dane |
 | `/openapi/v1.json` | opis API (tylko w trybie Development) |
@@ -142,12 +176,13 @@ Testy integracyjne uruchamiają API w pamięci, więc nie trzeba go wcześniej s
 | `Cors:AllowedOrigins` | `Api/appsettings*.json` | adresy klienta, które mogą wywoływać API |
 | `WeatherForecast:RefreshIntervalSeconds` | `Api/appsettings.json` | co ile sekund generowane są nowe dane demonstracyjne (domyślnie 5) |
 | `ApiBaseAddress` | `Client/wwwroot/appsettings*.json` | adres API używany przez klienta |
+| `ConnectionStrings:Default` | lokalnie `dotnet user-secrets`, w produkcji sekret Container Apps (`ConnectionStrings__Default`) | connection string do bazy SQL Server / Azure SQL |
 
 Sekrety (klucz JWT, connection string, klucze SendGrid i Azure OpenAI) **nigdy nie trafiają do repozytorium**. Lokalnie przechowuje je `dotnet user-secrets`, a w produkcji sekrety Azure Container Apps.
 
 ## Wdrożenie
 
-Po merge do `main` workflow `.github/workflows/deploy.yml` buduje obraz API, wdraża go do Azure Container Apps (z automatycznym wycofaniem przy nieudanym teście `/health`), a potem wdraża klienta do Azure Static Web Apps. Zmiany tylko w dokumentacji (`context/`, `*.md`, `infra/`) nie uruchamiają wdrożenia.
+Po merge do `main` workflow `.github/workflows/deploy.yml` buduje obraz API, wdraża go do Azure Container Apps (z automatycznym wycofaniem przy nieudanym teście `/health`), a potem wdraża klienta do Azure Static Web Apps. Równolegle z budowaniem obrazu job `migrate` stosuje oczekujące migracje EF Core w Azure SQL, a nowy obraz API trafia do produkcji dopiero po ich powodzeniu. Zmiany tylko w dokumentacji (`context/`, `*.md`, `infra/`) nie uruchamiają wdrożenia.
 
 | Co | Adres |
 |---|---|

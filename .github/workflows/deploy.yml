@@ -1,7 +1,8 @@
 name: Deploy
 
-# Push to main (after a merged PR) builds the API image, deploys it to Azure Container Apps
-# and then deploys the Blazor client to Azure Static Web Apps. Azure access is OIDC only:
+# Push to main (after a merged PR) builds the API image and applies pending EF Core migrations
+# to Azure SQL (in parallel), deploys the image to Azure Container Apps and then deploys the
+# Blazor client to Azure Static Web Apps. Azure access is OIDC only:
 # no client secret and no long-lived SWA token is stored in GitHub.
 on:
   push:
@@ -38,6 +39,8 @@ env:
   RG: rg-zgloszenia-mvp
   APP: ca-zgloszenia-api-mvp
   SWA: swa-zgloszenia-mvp
+  SQL: sql-zgloszenia-mvp-qkxd
+  DB: sqldb-zgloszenia-mvp
 
 jobs:
   test:
@@ -84,9 +87,72 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  # Applies pending migrations as the CI identity (database user gh-zgloszenia-deploy-mvp,
+  # db_ddladmin) before the new image goes live. Migrations must stay additive: a rollback of
+  # the API runs the old code on the new schema and never undoes a migration.
+  migrate:
+    name: Apply database migrations
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      # Unique per run and attempt, so a re-run never collides with a leftover rule.
+      RULE: gh-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore .NET tools
+        run: dotnet tool restore
+
+      - name: Build the migrations bundle
+        run: >-
+          dotnet ef migrations bundle
+          --project src/ZgloszeniaWspolnoty.Infrastructure
+          --startup-project src/ZgloszeniaWspolnoty.Api
+          --self-contained -r linux-x64 -o efbundle --force
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # Opens the database to this runner only, for the length of this job.
+      - name: Allow the runner through the SQL firewall
+        run: |
+          IP=$(curl -sf --max-time 10 https://api.ipify.org)
+          echo "Runner IP: $IP"
+          az sql server firewall-rule create -g "$RG" -s "$SQL" -n "$RULE" \
+            --start-ip-address "$IP" --end-ip-address "$IP" -o none
+
+      # Active Directory Default picks up the az CLI login above; no password or token is stored.
+      - name: Apply migrations
+        run: >-
+          ./efbundle --connection
+          "Server=tcp:$SQL.database.windows.net,1433;Database=$DB;Authentication=Active Directory Default;Encrypt=True;"
+
+      # Runs even after a failure or cancellation. A rule that was never created (e.g. the login
+      # failed) is not an error. Leftover gh-* rules: see the runbook.
+      - name: Remove the runner's firewall rule
+        if: always()
+        run: |
+          if az sql server firewall-rule show -g "$RG" -s "$SQL" -n "$RULE" -o none 2>/dev/null; then
+            az sql server firewall-rule delete -g "$RG" -s "$SQL" -n "$RULE"
+            echo "Deleted firewall rule $RULE"
+          else
+            echo "No firewall rule $RULE to delete"
+          fi
+
   deploy-api:
     name: Deploy API
-    needs: image
+    needs: [image, migrate]
     runs-on: ubuntu-latest
     environment: production
     permissions:
@@ -118,7 +184,7 @@ jobs:
         run: |
           FQDN=$(az containerapp show -n "$APP" -g "$RG" \
             --query properties.configuration.ingress.fqdn -o tsv)
-          curl -sf --retry 12 --retry-delay 5 --retry-all-errors "https://$FQDN/health"
+          curl -sf --max-time 15 --retry 12 --retry-delay 5 --retry-all-errors "https://$FQDN/health"
           echo
 
           REV=$(az containerapp show -n "$APP" -g "$RG" --query properties.latestRevisionName -o tsv)

@@ -480,3 +480,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# EF Core migrations bundle (built by `dotnet ef migrations bundle`, see the deploy workflow)
+efbundle

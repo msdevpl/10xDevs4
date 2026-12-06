@@ -3,7 +3,7 @@ project: Sasiad-Zgloszenia
 version: 1
 status: draft                    # draft | active | locked
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-06
 tracker: https://github.com/msdevpl/10xDevs4/milestone/1
 prd_version: 1
 main_goal: speed
@@ -42,7 +42,7 @@ Zgłoszenia usterek we wspólnocie spływają dziś telefonicznie: gubią się, 
 
 | ID    | Change ID                  | Outcome (user can …)                                                                 | Prerequisites | PRD refs                         | Status   |
 | ----- | -------------------------- | ------------------------------------------------------------------------------------ | ------------- | -------------------------------- | -------- |
-| F-01  | sql-walking-skeleton       | (foundation) API łączy się z bazą lokalnie i w Azure; migracje wdrażane przez pipeline | —             | NFR (dostęp do danych wyłącznie dla uprawnionych ról), Success Criteria — Guardrails (nieusuwalność danych), Success Criteria (przepływ 1–8 działa end-to-end) | ready    |
+| F-01  | sql-walking-skeleton       | (foundation) API łączy się z bazą lokalnie i w Azure; migracje wdrażane przez pipeline | —             | NFR (dostęp do danych wyłącznie dla uprawnionych ról), Success Criteria — Guardrails (nieusuwalność danych), Success Criteria (przepływ 1–8 działa end-to-end) | in-progress |
 | S-01  | resident-login             | mieszkaniec/zarządca/administracja loguje się na konto startowe i widzi swój ekran   | F-01          | FR-002, NFR (ścieżka mieszkańca wykonalna na telefonie), NFR (dostęp tylko dla uprawnionych ról), Access Control | proposed |
 | S-02  | submit-ticket-with-priority| mieszkaniec wysyła zgłoszenie i widzi potwierdzenie, P1–P4/„Do oceny” oraz termin   | S-01          | US-01, FR-003, FR-004, FR-005, NFR (potwierdzenie akcji natychmiast), NFR (telefon) | blocked  |
 | S-03  | safety-card-on-submit      | mieszkaniec widzi kartę bezpieczeństwa przy zgłoszeniu z atrybutem zagrożenia        | S-02          | US-01, FR-021 | proposed |
@@ -92,7 +92,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - Jak Container App uwierzytelnia się do Azure SQL Entra-only (tożsamość zarządzana + użytkownik w bazie) i jak pipeline uruchamia migracje? Nadanie tożsamości lub ról w `rg-zgloszenia-mvp` wymaga Twojej zgody. — Owner: user. Block: no.
 - **Risk:** Stoi pierwszy, bo połączenie z bazą Entra-only z Container Apps to największe ryzyko infrastrukturalne. Gdy wyjdzie dopiero przy pierwszym plastrze, zablokuje north star. Zakres ograniczony do połączenia, migracji i health checku, bez modelu danych.
-- **Status:** ready
+- **Status:** in-progress
 
 ## Slices
 
