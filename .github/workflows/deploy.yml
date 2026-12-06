@@ -111,6 +111,11 @@ jobs:
       - name: Restore .NET tools
         run: dotnet tool restore
 
+      # `migrations bundle` builds without restoring; on a fresh runner it fails with NETSDK1004
+      # (no project.assets.json). Restoring the API also restores Infrastructure.
+      - name: Restore
+        run: dotnet restore src/ZgloszeniaWspolnoty.Api
+
       - name: Build the migrations bundle
         run: >-
           dotnet ef migrations bundle
