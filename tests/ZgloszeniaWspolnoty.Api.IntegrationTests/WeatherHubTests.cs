@@ -1,13 +1,12 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http.Connections;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR.Client;
 using ZgloszeniaWspolnoty.Contracts;
 
 namespace ZgloszeniaWspolnoty.Api.IntegrationTests;
 
-public class WeatherHubTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+[Collection("Api")]
+public class WeatherHubTests(ApiFactory factory)
 {
     [Fact]
     public async Task ConnectedClient_AfterRefreshInterval_ReceivesWeatherUpdate()

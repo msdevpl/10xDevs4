@@ -1,12 +1,11 @@
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using ZgloszeniaWspolnoty.Contracts;
 
 namespace ZgloszeniaWspolnoty.Api.IntegrationTests;
 
-public class WeatherForecastEndpointTests(WebApplicationFactory<Program> factory)
-    : IClassFixture<WebApplicationFactory<Program>>
+[Collection("Api")]
+public class WeatherForecastEndpointTests(ApiFactory factory)
 {
     [Fact]
     public async Task Get_BetweenRefreshes_ReturnsSameSnapshot()

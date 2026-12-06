@@ -33,6 +33,18 @@ jobs:
       - name: Build
         run: dotnet build ZgloszeniaWspolnoty.slnx --no-restore -c Release
 
+      - name: Restore .NET tools
+        run: dotnet tool restore
+
+      # Fails when the EF model changed without a migration. Runs without a connection
+      # string, which also proves the design-time path doesn't need one.
+      - name: Check for pending EF model changes
+        run: >-
+          dotnet ef migrations has-pending-model-changes
+          --project src/ZgloszeniaWspolnoty.Infrastructure
+          --startup-project src/ZgloszeniaWspolnoty.Api
+          --no-build --configuration Release
+
       - name: Test
         run: dotnet test ZgloszeniaWspolnoty.slnx --no-build -c Release
 

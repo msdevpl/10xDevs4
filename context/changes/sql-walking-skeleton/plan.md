@@ -440,16 +440,16 @@ If `CREATE USER` returns "Principal could not be resolved", use the `WITH OBJECT
 
 #### Automated
 
-- [ ] 2.1 All tests pass against the Testcontainers database
-- [ ] 2.2 Health tests pass, including the unreachable-database and login-failure cases
-- [ ] 2.3 Startup guard test passes
-- [ ] 2.4 Style check passes
+- [x] 2.1 All tests pass against the Testcontainers database
+- [x] 2.2 Health tests pass, including the unreachable-database and login-failure cases
+- [x] 2.3 Startup guard test passes
+- [x] 2.4 Style check passes
 - [ ] 2.5 PR CI is green, including the pending-model-changes step and Testcontainers
 
 #### Manual
 
-- [ ] 2.6 /health is 503 with the compose container stopped and Healthy after it starts
-- [ ] 2.7 API without the connection string fails at startup with a clear message
+- [x] 2.6 /health is 503 with the compose container stopped and Healthy after it starts
+- [x] 2.7 API without the connection string fails at startup with a clear message
 
 ### Phase 3: Migrations in the production pipeline
 
