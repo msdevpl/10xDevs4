@@ -280,11 +280,11 @@ Testy integracyjne uruchamiają API w pamięci, więc nie trzeba go wcześniej s
 | `ApiBaseAddress` | `Client/wwwroot/appsettings*.json` | adres API używany przez klienta |
 | `ConnectionStrings:Default` | lokalnie `dotnet user-secrets`, w produkcji sekret Container Apps (`ConnectionStrings__Default`) | connection string do bazy SQL Server / Azure SQL |
 | `Jwt:Issuer`, `Jwt:Audience` | `Api/appsettings.json` | wystawca i odbiorca tokenów dostępu |
-| `Jwt:SigningKey` | lokalnie `dotnet user-secrets`, w produkcji sekret Container Apps (`Jwt__SigningKey`) | klucz podpisu HS256, co najmniej 32 znaki; bez niego API nie startuje |
+| `Jwt:SigningKey` | lokalnie `dotnet user-secrets`, w produkcji sekret Container Apps `jwt-signing-key` w zmiennej `Jwt__SigningKey=secretref:jwt-signing-key` | klucz podpisu HS256, co najmniej 32 znaki; bez niego API nie startuje |
 | `Jwt:AccessTokenMinutes`, `Jwt:RefreshTokenHours` | domyślnie 15 i 12 (w kodzie), można nadpisać konfiguracją | czas ważności tokenu dostępu i tokenu odświeżania |
-| `SeedAccounts` | lokalnie `dotnet user-secrets`, w produkcji zmienne `SeedAccounts__N__*`, hasła jako sekrety Container Apps | konta startowe zakładane przy starcie API (sekcja „Konta startowe”) |
+| `SeedAccounts` | lokalnie `dotnet user-secrets`, w produkcji zmienne `SeedAccounts__N__Email`, `__DisplayName`, `__Role` oraz `SeedAccounts__N__Password=secretref:seed-password-N` (hasło jako sekret Container Apps) | konta startowe zakładane przy starcie API (sekcja „Konta startowe”) |
 
-Sekrety (klucz JWT, connection string, klucze SendGrid i Azure OpenAI) **nigdy nie trafiają do repozytorium**. Lokalnie przechowuje je `dotnet user-secrets`, a w produkcji sekrety Azure Container Apps.
+Sekrety (klucz JWT, connection string, klucze SendGrid i Azure OpenAI) **nigdy nie trafiają do repozytorium**. Lokalnie przechowuje je `dotnet user-secrets`, a w produkcji sekrety Azure Container Apps. Nowy sekret lub zmienną, której wymaga zmiana, ustawia się w produkcji **przed** merge jej PR-a; polecenia, rotacja klucza JWT i wycofanie haseł kont startowych: [`context/deployment/runbook.md`](context/deployment/runbook.md), sekcja „Secrets and startup accounts”.
 
 ## Wdrożenie
 

@@ -643,22 +643,22 @@ None significant. Sign-in is one lookup by e-mail plus a password hash check (PB
 
 #### Automated
 
-- [x] 4.1 Solution builds: `dotnet build ZgloszeniaWspolnoty.slnx`
-- [x] 4.2 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx`
-- [x] 4.3 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes`
-- [x] 4.4 Client publishes: `dotnet publish src/ZgloszeniaWspolnoty.Client -c Release -o publish/client`
-- [x] 4.5 No Bootstrap in the client: `git grep -n -i bootstrap -- src/ZgloszeniaWspolnoty.Client` returns nothing
+- [x] 4.1 Solution builds: `dotnet build ZgloszeniaWspolnoty.slnx` — abb625b
+- [x] 4.2 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx` — abb625b
+- [x] 4.3 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes` — abb625b
+- [x] 4.4 Client publishes: `dotnet publish src/ZgloszeniaWspolnoty.Client -c Release -o publish/client` — abb625b
+- [x] 4.5 No Bootstrap in the client: `git grep -n -i bootstrap -- src/ZgloszeniaWspolnoty.Client` returns nothing — abb625b
 
 #### Manual
 
-- [x] 4.6 Signing in with each of the three roles leads to the right screen with the greeting from `/api/me`
-- [x] 4.7 A wrong password shows a message, and after 5 attempts the lockout message
-- [x] 4.8 F5 keeps the session, and closing the tab requires signing in again
-- [x] 4.9 Another role's screen shows "Brak dostępu", and a signed-out user returns to the requested URL after sign-in
-- [x] 4.10 Silent token refresh works with `Jwt:AccessTokenMinutes=1`
-- [x] 4.11 The 360 px view is readable, with no horizontal scrolling
-- [x] 4.12 Sign-out returns to `/logowanie`, and the back button doesn't show a protected screen
-- [x] 4.13 A failed refresh signs the user out and lands on `/logowanie`
+- [x] 4.6 Signing in with each of the three roles leads to the right screen with the greeting from `/api/me` — abb625b
+- [x] 4.7 A wrong password shows a message, and after 5 attempts the lockout message — abb625b
+- [x] 4.8 F5 keeps the session, and closing the tab requires signing in again — abb625b
+- [x] 4.9 Another role's screen shows "Brak dostępu", and a signed-out user returns to the requested URL after sign-in — abb625b
+- [x] 4.10 Silent token refresh works with `Jwt:AccessTokenMinutes=1` — abb625b
+- [x] 4.11 The 360 px view is readable, with no horizontal scrolling — abb625b
+- [x] 4.12 Sign-out returns to `/logowanie`, and the back button doesn't show a protected screen — abb625b
+- [x] 4.13 A failed refresh signs the user out and lands on `/logowanie` — abb625b
 
 ### Phase 5: Production rollout
 
@@ -670,7 +670,7 @@ None significant. Sign-in is one lookup by e-mail plus a password hash check (PB
 
 #### Manual
 
-- [ ] 5.4 The user approved and set the secrets and environment variables before the merge
+- [x] 5.4 The user approved and set the secrets and environment variables before the merge
 - [ ] 5.5 Signing in on a phone in production with each role leads to the right screen, and sign-out works
 - [ ] 5.6 Container App logs show the seeder creating the startup accounts and contain no passwords
 - [ ] 5.7 The decision to delete the startup password secrets is made and carried out, or consciously deferred
