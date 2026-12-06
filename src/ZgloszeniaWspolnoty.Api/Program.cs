@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.HttpOverrides;
 using ZgloszeniaWspolnoty.Api.Weather;
 using ZgloszeniaWspolnoty.Contracts;
+using ZgloszeniaWspolnoty.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,6 +10,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+// Data access (AppDbContext on SQL Server, connection string ConnectionStrings:Default).
+builder.Services.AddInfrastructure(builder.Configuration);
 
 // Readiness probe used by the client (and later by Azure Container Apps).
 // Checks for dependencies (e.g. the database via AddDbContextCheck) get added here.
