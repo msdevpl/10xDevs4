@@ -425,16 +425,16 @@ If `CREATE USER` returns "Principal could not be resolved", use the `WITH OBJECT
 
 #### Automated
 
-- [x] 1.1 Solution builds
-- [x] 1.2 Existing tests still pass
-- [x] 1.3 Style check passes
-- [x] 1.4 EF tooling restores and sees no pending model changes
-- [x] 1.5 The local container becomes healthy
+- [x] 1.1 Solution builds — 2048d86
+- [x] 1.2 Existing tests still pass — 2048d86
+- [x] 1.3 Style check passes — 2048d86
+- [x] 1.4 EF tooling restores and sees no pending model changes — 2048d86
+- [x] 1.5 The local container becomes healthy — 2048d86
 
 #### Manual
 
-- [x] 1.6 dotnet ef database update creates __EFMigrationsHistory with InitialCreate locally
-- [x] 1.7 API starts locally with the user-secret connection string and /health is Healthy
+- [x] 1.6 dotnet ef database update creates __EFMigrationsHistory with InitialCreate locally — 2048d86
+- [x] 1.7 API starts locally with the user-secret connection string and /health is Healthy — 2048d86
 
 ### Phase 2: Database health check and Testcontainers tests
 
