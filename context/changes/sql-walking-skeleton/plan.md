@@ -455,11 +455,11 @@ If `CREATE USER` returns "Principal could not be resolved", use the `WITH OBJECT
 
 #### Automated
 
-- [x] 3.1 CI database user exists with the three roles and the temporary dev rule is deleted
-- [x] 3.2 Bundle builds locally exactly as the job builds it
-- [x] 3.3 Workflow job graph is test, image and migrate in parallel, deploy-api, deploy-client
-- [ ] 3.4 PR CI is green
-- [x] 3.9 Startup probe in Azure has timeoutSeconds 10
+- [x] 3.1 CI database user exists with the three roles and the temporary dev rule is deleted — 129a0dd
+- [x] 3.2 Bundle builds locally exactly as the job builds it — 129a0dd
+- [x] 3.3 Workflow job graph is test, image and migrate in parallel, deploy-api, deploy-client — 129a0dd
+- [x] 3.4 PR CI is green — 129a0dd
+- [x] 3.9 Startup probe in Azure has timeoutSeconds 10 — 129a0dd
 
 #### Manual
 
