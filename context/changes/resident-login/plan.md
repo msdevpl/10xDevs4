@@ -664,13 +664,13 @@ None significant. Sign-in is one lookup by e-mail plus a password hash check (PB
 
 #### Automated
 
-- [ ] 5.1 The deploy after the merge succeeds: `gh run watch <id> --exit-status`
-- [ ] 5.2 Production `/health` returns `Healthy`
-- [ ] 5.3 Production `/api/me` without a token returns 401
+- [x] 5.1 The deploy after the merge succeeds: `gh run watch <id> --exit-status`
+- [x] 5.2 Production `/health` returns `Healthy`
+- [x] 5.3 Production `/api/me` without a token returns 401
 
 #### Manual
 
-- [x] 5.4 The user approved and set the secrets and environment variables before the merge
-- [ ] 5.5 Signing in on a phone in production with each role leads to the right screen, and sign-out works
-- [ ] 5.6 Container App logs show the seeder creating the startup accounts and contain no passwords
-- [ ] 5.7 The decision to delete the startup password secrets is made and carried out, or consciously deferred
+- [x] 5.4 The user approved and set the secrets and environment variables before the merge — 0e4d15d
+- [x] 5.5 Signing in on a phone in production with each role leads to the right screen, and sign-out works
+- [x] 5.6 Container App logs show the seeder creating the startup accounts and contain no passwords
+- [x] 5.7 The decision to delete the startup password secrets is made and carried out, or consciously deferred
