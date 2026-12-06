@@ -154,7 +154,7 @@ Przydatne adresy API:
 
 | Adres | Opis |
 |---|---|
-| `GET /health` | stan API (`Healthy`), z niego korzysta klient |
+| `GET /health` | stan API i połączenia z bazą danych (`Healthy` albo `Unhealthy` z kodem 503), z niego korzysta klient |
 | `GET /weatherforecast` | dane demonstracyjne |
 | `/hubs/weather` | hub SignalR, co kilka sekund wysyła nowe dane |
 | `/openapi/v1.json` | opis API (tylko w trybie Development) |
@@ -182,7 +182,7 @@ Sekrety (klucz JWT, connection string, klucze SendGrid i Azure OpenAI) **nigdy n
 
 ## Wdrożenie
 
-Po merge do `main` workflow `.github/workflows/deploy.yml` buduje obraz API, wdraża go do Azure Container Apps (z automatycznym wycofaniem przy nieudanym teście `/health`), a potem wdraża klienta do Azure Static Web Apps. Zmiany tylko w dokumentacji (`context/`, `*.md`, `infra/`) nie uruchamiają wdrożenia.
+Po merge do `main` workflow `.github/workflows/deploy.yml` buduje obraz API, wdraża go do Azure Container Apps (z automatycznym wycofaniem przy nieudanym teście `/health`), a potem wdraża klienta do Azure Static Web Apps. Równolegle z budowaniem obrazu job `migrate` stosuje oczekujące migracje EF Core w Azure SQL, a nowy obraz API trafia do produkcji dopiero po ich powodzeniu. Zmiany tylko w dokumentacji (`context/`, `*.md`, `infra/`) nie uruchamiają wdrożenia.
 
 | Co | Adres |
 |---|---|

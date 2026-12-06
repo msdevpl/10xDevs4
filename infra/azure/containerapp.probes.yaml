@@ -1,6 +1,10 @@
 # Probes for the API container (reference copy, no secrets).
 # Applied in Phase 4 by exporting the app with `az containerapp show -o yaml`, adding this block
 # under properties.template.containers[0] and running `az containerapp update --yaml <file>`.
+# The startup timeout was raised from 3 s to 10 s (change sql-walking-skeleton) because /health
+# now checks the database, and the first Entra token plus the connection to swedencentral can
+# take 5-10 s. The period and threshold are unchanged, so a healthy start is not slower.
+# If Container Apps rejects a timeout longer than the period, use periodSeconds: 10.
 probes:
 - type: Startup
   httpGet:
@@ -9,7 +13,7 @@ probes:
   initialDelaySeconds: 1
   periodSeconds: 3
   failureThreshold: 10
-  timeoutSeconds: 3
+  timeoutSeconds: 10
 - type: Readiness
   httpGet:
     path: /health

@@ -440,26 +440,26 @@ If `CREATE USER` returns "Principal could not be resolved", use the `WITH OBJECT
 
 #### Automated
 
-- [x] 2.1 All tests pass against the Testcontainers database
-- [x] 2.2 Health tests pass, including the unreachable-database and login-failure cases
-- [x] 2.3 Startup guard test passes
-- [x] 2.4 Style check passes
-- [ ] 2.5 PR CI is green, including the pending-model-changes step and Testcontainers
+- [x] 2.1 All tests pass against the Testcontainers database — 2339ca3
+- [x] 2.2 Health tests pass, including the unreachable-database and login-failure cases — 2339ca3
+- [x] 2.3 Startup guard test passes — 2339ca3
+- [x] 2.4 Style check passes — 2339ca3
+- [x] 2.5 PR CI is green, including the pending-model-changes step and Testcontainers — 2339ca3
 
 #### Manual
 
-- [x] 2.6 /health is 503 with the compose container stopped and Healthy after it starts
-- [x] 2.7 API without the connection string fails at startup with a clear message
+- [x] 2.6 /health is 503 with the compose container stopped and Healthy after it starts — 2339ca3
+- [x] 2.7 API without the connection string fails at startup with a clear message — 2339ca3
 
 ### Phase 3: Migrations in the production pipeline
 
 #### Automated
 
-- [ ] 3.1 CI database user exists with the three roles and the temporary dev rule is deleted
-- [ ] 3.2 Bundle builds locally exactly as the job builds it
-- [ ] 3.3 Workflow job graph is test, image and migrate in parallel, deploy-api, deploy-client
+- [x] 3.1 CI database user exists with the three roles and the temporary dev rule is deleted
+- [x] 3.2 Bundle builds locally exactly as the job builds it
+- [x] 3.3 Workflow job graph is test, image and migrate in parallel, deploy-api, deploy-client
 - [ ] 3.4 PR CI is green
-- [ ] 3.9 Startup probe in Azure has timeoutSeconds 10
+- [x] 3.9 Startup probe in Azure has timeoutSeconds 10
 
 #### Manual
 

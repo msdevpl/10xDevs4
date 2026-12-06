@@ -27,6 +27,16 @@ dotnet test tests/ZgloszeniaWspolnoty.Api.IntegrationTests
 dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~WeatherHubTests"   # single class/test
 dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes                           # style check against .editorconfig
 ```
+
+EF Core migrations (dotnet-ef pinned in `.config/dotnet-tools.json`; local SQL Server via `docker compose up -d`, setup in README.md):
+
+```bash
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/ZgloszeniaWspolnoty.Infrastructure --startup-project src/ZgloszeniaWspolnoty.Api --output-dir Persistence/Migrations
+dotnet ef database update --project src/ZgloszeniaWspolnoty.Infrastructure --startup-project src/ZgloszeniaWspolnoty.Api
+dotnet ef migrations has-pending-model-changes --project src/ZgloszeniaWspolnoty.Infrastructure --startup-project src/ZgloszeniaWspolnoty.Api   # CI fails if the model changed without a migration
+```
+Production migrations run only in the `migrate` job of `deploy.yml` (an EF bundle, as the CI identity); never apply them to Azure SQL by hand.
 Running locally (API and client in two terminals, ports): see README.md, section "Uruchomienie".
 
 Deploy and operate (Azure; names in `infra/azure/env.sh`, details in `context/deployment/runbook.md`):
@@ -51,8 +61,9 @@ A running API locks files in `bin/`. Stop it before building or testing from the
 - **Health:** `GET /health` is the readiness probe. The client's `ApiStatusAlert` uses it. Register dependency checks (e.g. a DbContext check) in `Program.cs`.
 - **UI:** MudBlazor (MIT) is the only component library for the client (decision 2026-12-04, reasons in tech-stack.md). Build new UI from MudBlazor components (`MudDataGrid` for lists, `MudForm`/`EditForm` with DataAnnotations, `MudDialog`, `MudChip` for P1–P4) instead of Bootstrap classes or hand-written CSS. Don't add Tailwind or a second component library. Keep the package version pinned in the Client csproj, and don't upgrade the major version before the MVP deadline.
 - **AI provider:** production always uses Azure OpenAI in the EU (ticket descriptions may contain personal data). The provider is configuration behind `IChatClient` (`Ai:Provider` = `AzureOpenAI` | `OpenAICompatible`, plus `Ai:Endpoint`, `Ai:Model`, key in user-secrets). OpenRouter is allowed only in Development, with synthetic ticket descriptions, never real resident data. Don't add LiteLLM or another AI gateway in the MVP. Decision and reasons in tech-stack.md.
-- **Deployed (2026-12-04):** API on Container Apps (polandcentral), client on Static Web Apps (eastus2), Azure SQL Basic provisioned in swedencentral (Entra-only; no code uses it yet), CI/CD with GitHub Actions and OIDC. See `context/deployment/deploy-plan.md`.
-- **Planned, not implemented yet:** migrating the client from the template's Bootstrap to MudBlazor, EF Core + Azure SQL (local SQL Server via docker compose), ASP.NET Core Identity + custom JWT with refresh tokens, sent in the body/Authorization header (cross-origin, so no cookies), Azure OpenAI triage via `Microsoft.Extensions.AI`, and SendGrid P1 e-mail alerts.
+- **Deployed (2026-12-04):** API on Container Apps (polandcentral), client on Static Web Apps (eastus2), Azure SQL Basic in swedencentral (Entra-only, the API connects with its managed identity), CI/CD with GitHub Actions and OIDC. See `context/deployment/deploy-plan.md`.
+- **EF Core + Azure SQL (2026-12-06):** `AppDbContext` in `Infrastructure/Persistence`, `/health` checks the database, local SQL Server via docker compose, and migrations applied in production by the `migrate` job in `deploy.yml` before `deploy-api`. Details in `context/deployment/runbook.md` (Migrations).
+- **Planned, not implemented yet:** migrating the client from the template's Bootstrap to MudBlazor, ASP.NET Core Identity + custom JWT with refresh tokens, sent in the body/Authorization header (cross-origin, so no cookies), Azure OpenAI triage via `Microsoft.Extensions.AI`, and SendGrid P1 e-mail alerts.
 
 ## Tests
 
