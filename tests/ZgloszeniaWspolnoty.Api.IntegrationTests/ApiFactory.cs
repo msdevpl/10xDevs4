@@ -50,6 +50,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
         builder.UseSetting("Jwt:SigningKey", JwtSigningKey);
+        // Test hosts share one client address, so sign-ins from every test would use up the
+        // per-IP login limit. LoginRateLimitTests lower it on their own host.
+        builder.UseSetting(LoginRateLimit.PermitLimitKey, "10000");
         builder.ConfigureTestServices(services =>
         {
             var seederHostedService = services.Single(d =>

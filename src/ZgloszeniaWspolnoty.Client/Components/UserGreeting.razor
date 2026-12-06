@@ -36,9 +36,14 @@ else
             // Includes a 401 after a rejected refresh: the token handler is already on its way to the sign-in page.
             failed = true;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (disposalCts.IsCancellationRequested)
         {
             // User navigated away while the request was running.
+        }
+        catch (Exception ex) when (ex is TaskCanceledException or System.Text.Json.JsonException)
+        {
+            // HttpClient timeout, or a response that isn't the API's JSON.
+            failed = true;
         }
     }
 

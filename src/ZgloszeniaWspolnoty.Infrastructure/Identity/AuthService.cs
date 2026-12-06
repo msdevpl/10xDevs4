@@ -15,15 +15,23 @@ public sealed class AuthService(
     AppDbContext db,
     UserManager<AppUser> userManager,
     SignInManager<AppUser> signInManager,
+    IPasswordHasher<AppUser> passwordHasher,
     ITokenService tokenService,
     TimeProvider timeProvider,
     ILogger<AuthService> logger) : IAuthService
 {
+    // Hash of a random password, made once per process. An unknown e-mail is checked against it,
+    // so it costs the same PBKDF2 work as a known one and response time doesn't reveal accounts.
+    private static string? dummyPasswordHash;
+
     public async Task<AuthResult> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByEmailAsync(request.Email);
         if (user is null)
         {
+            var dummyUser = new AppUser();
+            dummyPasswordHash ??= passwordHasher.HashPassword(dummyUser, Guid.NewGuid().ToString("N"));
+            passwordHasher.VerifyHashedPassword(dummyUser, dummyPasswordHash, request.Password);
             return new AuthResult.InvalidCredentials();
         }
 
@@ -74,11 +82,13 @@ public sealed class AuthService(
 
         // Revoke the old token and store the new one in one SaveChanges (inside IssueAsync).
         // RevokedAt is a concurrency token, so if another request has rotated this token first,
-        // the UPDATE matches no row and nothing is saved.
+        // the UPDATE matches no row and nothing is saved. The new token keeps the family's expiry:
+        // a session ends RefreshTokenHours after sign-in, however often it refreshes.
         token.RevokedAt = now;
         try
         {
-            return new AuthResult.Success(await tokenService.IssueAsync(user, token.FamilyId, cancellationToken));
+            return new AuthResult.Success(
+                await tokenService.IssueAsync(user, token.FamilyId, cancellationToken, token.ExpiresAt));
         }
         catch (DbUpdateConcurrencyException)
         {

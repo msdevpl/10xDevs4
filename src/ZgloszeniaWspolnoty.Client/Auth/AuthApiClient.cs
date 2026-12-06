@@ -28,17 +28,20 @@ public sealed class AuthApiClient(IHttpClientFactory httpClientFactory)
                 return session is null ? LoginResult.Failed(GenericLoginError) : LoginResult.Succeeded(session);
             }
 
-            // 401 carries a Polish message for the user in the ProblemDetails title
-            // (wrong credentials, locked out). Anything else gets a generic message.
-            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            // 401 and 429 carry a Polish message for the user in the ProblemDetails title
+            // (wrong credentials, locked out, too many attempts). Anything else gets a generic message.
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.TooManyRequests)
             {
                 return LoginResult.Failed(await ReadProblemTitleAsync(response, cancellationToken) ?? GenericLoginError);
             }
 
             return LoginResult.Failed(GenericLoginError);
         }
-        catch (HttpRequestException)
+        catch (Exception ex) when (ex is HttpRequestException or JsonException
+            || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
+            // Unreachable API, HttpClient timeout (e.g. a hanging cold start), or a response that
+            // isn't the API's JSON (e.g. a wrong ApiBaseAddress answered by the static host).
             return LoginResult.Failed(ConnectionError);
         }
     }
@@ -46,19 +49,33 @@ public sealed class AuthApiClient(IHttpClientFactory httpClientFactory)
     /// <returns>
     /// A new token pair, or <c>null</c> when the API rejects the refresh token (expired, revoked or reused).
     /// </returns>
-    /// <exception cref="HttpRequestException">The API is unreachable or failed; the session may still be valid.</exception>
+    /// <exception cref="HttpRequestException">
+    /// The API is unreachable, failed, timed out or answered something other than its JSON;
+    /// the session may still be valid.
+    /// </exception>
     public async Task<AuthResponse?> RefreshAsync(string refreshToken, CancellationToken cancellationToken)
     {
-        using var response = await CreateClient().PostAsJsonAsync(
-            AuthRoutes.Refresh, new RefreshRequest(refreshToken), cancellationToken);
-
-        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.BadRequest)
+        try
         {
-            return null;
-        }
+            using var response = await CreateClient().PostAsJsonAsync(
+                AuthRoutes.Refresh, new RefreshRequest(refreshToken), cancellationToken);
 
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadFromJsonAsync<AuthResponse>(cancellationToken);
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.BadRequest)
+            {
+                return null;
+            }
+
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<AuthResponse>(cancellationToken);
+        }
+        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new HttpRequestException("The token refresh timed out.", ex);
+        }
+        catch (JsonException ex)
+        {
+            throw new HttpRequestException("The token refresh returned an invalid response.", ex);
+        }
     }
 
     /// <summary>Revokes the refresh token (and its family). The API always answers 204.</summary>

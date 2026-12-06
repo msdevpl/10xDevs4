@@ -11,8 +11,8 @@ using ZgloszeniaWspolnoty.Infrastructure.Persistence;
 namespace ZgloszeniaWspolnoty.Infrastructure.Identity;
 
 // Access token: an HS256 JWT with sub, email, name, role and jti, valid AccessTokenMinutes.
-// Refresh token: 32 random bytes (base64url), valid RefreshTokenHours from issue; the database
-// stores only its SHA-256 hash.
+// Refresh token: 32 random bytes (base64url), valid RefreshTokenHours from sign-in (rotations
+// inherit the family's expiry); the database stores only its SHA-256 hash.
 public sealed class TokenService(
     AppDbContext db,
     UserManager<AppUser> userManager,
@@ -21,7 +21,8 @@ public sealed class TokenService(
 {
     private static readonly JsonWebTokenHandler TokenHandler = new();
 
-    public async Task<AuthResponse> IssueAsync(AppUser user, Guid familyId, CancellationToken cancellationToken)
+    public async Task<AuthResponse> IssueAsync(
+        AppUser user, Guid familyId, CancellationToken cancellationToken, DateTimeOffset? refreshTokenExpiresAt = null)
     {
         var jwt = options.Value;
         var now = timeProvider.GetUtcNow();
@@ -55,7 +56,7 @@ public sealed class TokenService(
             FamilyId = familyId,
             TokenHash = HashRefreshToken(refreshToken),
             CreatedAt = now,
-            ExpiresAt = now.AddHours(jwt.RefreshTokenHours),
+            ExpiresAt = refreshTokenExpiresAt ?? now.AddHours(jwt.RefreshTokenHours),
         });
         await db.SaveChangesAsync(cancellationToken);
 

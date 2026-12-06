@@ -154,6 +154,27 @@ public class AuthEndpointsTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Refresh_SameTokenTwiceAtOnce_OneWinsThenTheFamilyIsRevoked()
+    {
+        var user = await TestUsers.CreateAsync(factory);
+        var client = factory.CreateClient();
+        var first = await LoginOkAsync(client, user);
+
+        // Two tabs or two requests racing with one token. Whichever loses (a concurrency conflict
+        // on RevokedAt, or a token already revoked) counts as reuse and revokes the family.
+        var responses = await Task.WhenAll(
+            RefreshAsync(client, first.RefreshToken),
+            RefreshAsync(client, first.RefreshToken));
+
+        var winner = Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
+        var loser = Assert.Single(responses, r => r.StatusCode != HttpStatusCode.OK);
+        await AssertUnauthorizedAsync(loser, InvalidTokenTitle);
+        var second = await winner.Content.ReadFromJsonAsync<AuthResponse>();
+        Assert.NotNull(second);
+        await AssertUnauthorizedAsync(await RefreshAsync(client, second.RefreshToken), InvalidTokenTitle);
+    }
+
+    [Fact]
     public async Task Refresh_ReusedOldToken_AlsoRevokesTheNewToken()
     {
         var user = await TestUsers.CreateAsync(factory);
@@ -168,7 +189,7 @@ public class AuthEndpointsTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Refresh_TwelveHoursAfterIssue_IsRejected()
+    public async Task Refresh_TwelveHoursAfterSignIn_IsRejectedEvenAfterRotation()
     {
         var user = await TestUsers.CreateAsync(factory);
         var clock = new FakeTimeProvider(DateTimeOffset.UtcNow);
@@ -177,12 +198,12 @@ public class AuthEndpointsTests(ApiFactory factory)
             .CreateClient();
         var first = await LoginOkAsync(client, user);
 
-        // Just before the first token expires: rotation works and the new token is valid
-        // 12 hours from its own issue.
+        // Shortly before the session's end: rotation still works, but the new token keeps the
+        // family's expiry, 12 hours after sign-in, instead of 12 hours from its own issue.
         clock.Advance(TimeSpan.FromHours(12) - TimeSpan.FromMinutes(1));
         var second = await RefreshOkAsync(client, first.RefreshToken);
 
-        clock.Advance(TimeSpan.FromHours(12) + TimeSpan.FromSeconds(1));
+        clock.Advance(TimeSpan.FromMinutes(1) + TimeSpan.FromSeconds(1));
         var response = await RefreshAsync(client, second.RefreshToken);
 
         await AssertUnauthorizedAsync(response, InvalidTokenTitle);

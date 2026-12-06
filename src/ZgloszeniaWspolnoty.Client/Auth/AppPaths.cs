@@ -33,13 +33,15 @@ public static class AppPaths
 
     /// <summary>
     /// Where to go after sign-in: <paramref name="returnUrl"/> only when it is a local path
-    /// (starts with "/" but not "//" or "/\", which browsers read as another host), otherwise "/".
+    /// (starts with "/" but not "//"), otherwise "/". Backslashes and control characters are
+    /// rejected anywhere: browsers read "\" as "/" and strip tab, CR and LF, so "/\t/evil.com"
+    /// would become "//evil.com", another host.
     /// </summary>
     public static string SafeReturnUrl(string? returnUrl) =>
         !string.IsNullOrEmpty(returnUrl)
         && returnUrl.StartsWith('/')
         && !returnUrl.StartsWith("//", StringComparison.Ordinal)
-        && !returnUrl.StartsWith("/\\", StringComparison.Ordinal)
+        && !returnUrl.Any(c => c == '\\' || char.IsControl(c))
         && !IsLoginPath(returnUrl)
             ? returnUrl
             : Home;
