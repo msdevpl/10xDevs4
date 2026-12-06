@@ -1,0 +1,59 @@
+@host = http://localhost:5103
+
+# JetBrains HTTP Client (Rider) syntax: the "> {% ... %}" handlers store the tokens from a
+# response in global variables for the next requests. For Visual Studio and VS Code use
+# ZgloszeniaWspolnoty.Api.http. Run the requests top to bottom with the "dev" environment.
+#
+# {{email}} and {{password}} (a startup account from SeedAccounts in user-secrets) come from
+# http-client.private.env.json next to this file. It is git-ignored; see README, "Sprawdzenie
+# logowania". Never write them into this file.
+
+### Sign in
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+> {%
+    client.global.set("accessToken", response.body.accessToken);
+    client.global.set("refreshToken", response.body.refreshToken);
+%}
+
+### The signed-in user (401 without the token)
+GET {{host}}/api/me
+Authorization: Bearer {{accessToken}}
+
+### Refresh: returns a new pair; the old refresh token stops working
+POST {{host}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+> {%
+    client.global.set("accessToken", response.body.accessToken);
+    client.global.set("refreshToken", response.body.refreshToken);
+%}
+
+### Sign out: revokes the refresh token (and its whole family); always 204
+POST {{host}}/api/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Refresh after sign-out: 401 "Sesja wygasła. Zaloguj się ponownie."
+POST {{host}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Anonymous readiness probe
+GET {{host}}/health

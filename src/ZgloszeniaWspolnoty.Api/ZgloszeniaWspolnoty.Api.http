@@ -1,6 +1,50 @@
-@ZgloszeniaWspolnoty.Api_HostAddress = http://localhost:5103
+@host = http://localhost:5103
 
-GET {{ZgloszeniaWspolnoty.Api_HostAddress}}/weatherforecast/
-Accept: application/json
+# Visual Studio (17.12+) and VS Code REST Client syntax: "# @name" request variables pass the
+# tokens on. For Rider use ZgloszeniaWspolnoty.Api.rider.http. Run the requests top to bottom.
+#
+# HTTP_LOGIN_EMAIL and HTTP_LOGIN_PASSWORD (a startup account from SeedAccounts in user-secrets)
+# come from the .env file next to this file. It is git-ignored; see README, "Sprawdzenie
+# logowania". Never write them into this file.
 
-###
+### Sign in
+# @name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{$dotenv HTTP_LOGIN_EMAIL}}",
+  "password": "{{$dotenv HTTP_LOGIN_PASSWORD}}"
+}
+
+### The signed-in user (401 without the token)
+GET {{host}}/api/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Refresh: returns a new pair; the old refresh token stops working
+# @name refresh
+POST {{host}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{login.response.body.$.refreshToken}}"
+}
+
+### Sign out: revokes the refresh token (and its whole family); always 204
+POST {{host}}/api/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refresh.response.body.$.refreshToken}}"
+}
+
+### Refresh after sign-out: 401 "Sesja wygasła. Zaloguj się ponownie."
+POST {{host}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refresh.response.body.$.refreshToken}}"
+}
+
+### Anonymous readiness probe
+GET {{host}}/health

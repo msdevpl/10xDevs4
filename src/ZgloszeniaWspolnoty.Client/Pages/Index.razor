@@ -1,0 +1,22 @@
+@page "/"
+@inject NavigationManager Navigation
+
+<PageTitle>Zgłoszenia Wspólnoty</PageTitle>
+
+<MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    // "/" has no content of its own: it sends each role to its screen and a signed-out user to sign-in.
+    protected override async Task OnInitializedAsync()
+    {
+        var user = (await AuthenticationState).User;
+        var target = user.Identity?.IsAuthenticated == true
+            ? AppPaths.HomeFor(user.FindFirst(AuthClaimTypes.Role)?.Value)
+            : AppPaths.Login;
+
+        Navigation.NavigateTo(target, replace: true);
+    }
+}

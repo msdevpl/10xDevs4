@@ -1,0 +1,50 @@
+@* The role screens' greeting. It reads the user from GET /api/me through the "Api" client,
+   so it also proves that the token is attached and refreshed. *@
+@implements IDisposable
+@inject IHttpClientFactory HttpClientFactory
+
+@if (user is not null)
+{
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">Witaj, @user.DisplayName</MudText>
+}
+else if (failed)
+{
+    <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">Witaj</MudText>
+    <MudAlert Severity="Severity.Error" Class="mb-4">Nie udało się pobrać danych konta. Odśwież stronę.</MudAlert>
+}
+else
+{
+    <MudSkeleton SkeletonType="SkeletonType.Text" Width="60%" Height="40px" />
+}
+
+@code {
+    private readonly CancellationTokenSource disposalCts = new();
+
+    private CurrentUserDto? user;
+    private bool failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var http = HttpClientFactory.CreateClient(ApiHttpClients.Authenticated);
+            user = await http.GetFromJsonAsync<CurrentUserDto>(AuthRoutes.Me, disposalCts.Token);
+            failed = user is null;
+        }
+        catch (HttpRequestException)
+        {
+            // Includes a 401 after a rejected refresh: the token handler is already on its way to the sign-in page.
+            failed = true;
+        }
+        catch (OperationCanceledException)
+        {
+            // User navigated away while the request was running.
+        }
+    }
+
+    public void Dispose()
+    {
+        disposalCts.Cancel();
+        disposalCts.Dispose();
+    }
+}

@@ -1,8 +1,12 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using ZgloszeniaWspolnoty.Api.Weather;
-using ZgloszeniaWspolnoty.Contracts;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using ZgloszeniaWspolnoty.Contracts.Auth;
 using ZgloszeniaWspolnoty.Infrastructure;
+using ZgloszeniaWspolnoty.Infrastructure.Identity;
 using ZgloszeniaWspolnoty.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,8 +17,41 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-// Data access (AppDbContext on SQL Server, connection string ConnectionStrings:Default).
+// Data access (AppDbContext on SQL Server, connection string ConnectionStrings:Default),
+// accounts and token issuing (JwtOptions, section "Jwt").
 builder.Services.AddInfrastructure(builder.Configuration);
+
+// Bearer tokens issued by TokenService. The parameters come from the validated JwtOptions, read
+// when the scheme is first used, so configuration overrides (tests, environment) apply.
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IOptions<JwtOptions>>((bearer, jwtOptions) =>
+    {
+        var jwt = jwtOptions.Value;
+        // Keep the short JWT claim names (sub, email, name, role) instead of mapping them to
+        // the long WS-* URIs; otherwise NameClaimType/RoleClaimType below would find nothing.
+        bearer.MapInboundClaims = false;
+        bearer.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwt.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwt.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = jwt.CreateSigningKey(),
+            ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+            ValidateLifetime = true,
+            // The default 5 minutes would stretch a 15-minute token to 20.
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = AuthClaimTypes.Name,
+            RoleClaimType = AuthClaimTypes.Role,
+        };
+    });
+
+// Every endpoint requires a signed-in user unless it opts out with [AllowAnonymous] /
+// AllowAnonymous(), so a new endpoint can't be left unprotected by accident.
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
 // Readiness probe used by the client, Azure Container Apps and the deploy smoke test.
 // The "database" check opens a connection through AppDbContext.
@@ -27,19 +64,6 @@ builder.Services.AddHealthChecks()
 builder.Services.Configure<HealthCheckServiceOptions>(options =>
     options.Registrations.Single(r => r.Name == "database").Timeout = TimeSpan.FromSeconds(8));
 
-// Sample weather data: a background service regenerates it every
-// WeatherForecast:RefreshIntervalSeconds; the controller serves the latest snapshot.
-builder.Services.AddOptions<WeatherForecastOptions>()
-    .BindConfiguration(WeatherForecastOptions.SectionName)
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
-builder.Services.AddSingleton<WeatherForecastStore>();
-builder.Services.AddHostedService<WeatherForecastRefreshService>();
-
-// Real-time push to the client (WeatherHub). Note for Azure Container Apps: with more than
-// one replica, enable sticky sessions or move to Azure SignalR Service (see tech-stack.md).
-builder.Services.AddSignalR();
-
 // The Blazor WASM client is deployed separately (different origin), so the browser
 // needs CORS permission to call this API. Allowed origins come from configuration
 // (Cors:AllowedOrigins): localhost in appsettings.Development.json, the real client
@@ -51,7 +75,8 @@ builder.Services.AddCors(options =>
         .WithOrigins(allowedOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod()
-        // Required by SignalR for cross-origin connections (negotiate + transport requests).
+        // Kept for the planned SignalR (tech-stack.md), which needs credentials on cross-origin
+        // negotiate and transport requests.
         .AllowCredentials()));
 
 // Azure Container Apps terminates TLS at its ingress (Envoy) and forwards plain HTTP with
@@ -72,21 +97,21 @@ app.UseForwardedHeaders();
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseHttpsRedirection();
 
 app.UseCors(ClientCorsPolicy);
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
-app.MapHub<WeatherHub>("/" + WeatherHubContract.Path);
-
 // 200 "Healthy" when the API and the database are ready, 503 "Unhealthy" when a registered
 // check fails. The plain-text body is what the client and the probes rely on; keep it.
-app.MapHealthChecks("/health");
+// Anonymous: the probes and the signed-out client call it.
+app.MapHealthChecks("/health").AllowAnonymous();
 
 app.Run();

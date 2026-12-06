@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Private variables of the JetBrains HTTP Client (credentials for the .rider.http files)
+http-client.private.env.json
+
 # User-specific files
 *.rsuser
 *.suo

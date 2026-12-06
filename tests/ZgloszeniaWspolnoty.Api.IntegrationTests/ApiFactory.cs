@@ -1,8 +1,12 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Testcontainers.MsSql;
+using ZgloszeniaWspolnoty.Infrastructure.Identity;
 using ZgloszeniaWspolnoty.Infrastructure.Persistence;
 
 namespace ZgloszeniaWspolnoty.Api.IntegrationTests;
@@ -11,6 +15,8 @@ namespace ZgloszeniaWspolnoty.Api.IntegrationTests;
 // container per test run, migrated once and shared by every test in the "Api" collection.
 // The connection string override also keeps tests away from the developer's compose database,
 // which the Development environment would otherwise pick up from user-secrets.
+// No test host seeds startup accounts in the background: that would race with the tests and
+// pick up the developer's SeedAccounts from user-secrets. AccountSeederTests call the seeder directly.
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly MsSqlContainer _sqlServer =
@@ -37,8 +43,21 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await db.Database.MigrateAsync();
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    // A fake key for test hosts only. Without a signing key, JwtOptions validation stops every host.
+    public const string JwtSigningKey = "integration-tests-only-signing-key-0123456789";
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+        builder.UseSetting("Jwt:SigningKey", JwtSigningKey);
+        builder.ConfigureTestServices(services =>
+        {
+            var seederHostedService = services.Single(d =>
+                d.ServiceType == typeof(IHostedService)
+                && d.ImplementationType == typeof(AccountSeederHostedService));
+            services.Remove(seederHostedService);
+        });
+    }
 
     // Explicit, because WebApplicationFactory already has a public ValueTask DisposeAsync().
     async Task IAsyncLifetime.DisposeAsync()

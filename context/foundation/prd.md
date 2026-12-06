@@ -73,10 +73,26 @@ Trzecia osoba zainteresowana: **Zarząd wspólnoty** (eskalacje, presja przy nie
 Format FR (ustalony przez użytkownika): „[Aktor] może [zdolność]".
 
 ### Konta i dostęp
-- FR-001: Zarządca lub pracownik administracji może zakładać konta użytkowników. Priority: must-have
+- FR-001: Zarządca lub pracownik administracji może zakładać konta użytkowników (pracownik administracji — tylko konta mieszkańców). Przy zakładaniu wybiera sposób przekazania pierwszego hasła: **hasło tymczasowe** (przekazywane mieszkańcowi np. telefonicznie, zmiana wymuszona przy pierwszym logowaniu) albo **link e-mailem** do ustawienia hasła. Priority: must-have
   > Socrates: Kontrargument: „ręczne konta to tarcie zabijające adopcję". Rozwiązanie: konta zakładane raz przy wdrożeniu; kanał telefoniczny obsługuje FR-013 — brak konta nie odcina mieszkańca od systemu.
+  > Decyzja użytkownika (2026-12-06): oba sposoby przekazania pierwszego hasła. Hasło tymczasowe działa bez usługi e-mail i dla osób, które nie odbierają poczty; link e-mailem oszczędza administracji dyktowania haseł. Link to trzeci wyjątek od zasady „brak powiadomień wychodzących” (## Non-Goals).
 - FR-002: Mieszkaniec może logować się do aplikacji. Priority: must-have
   > Socrates: Kontrargument: „logowanie zniechęci osoby starsze i zostaną przy telefonach". Rozwiązanie: logowanie zostaje (wymóg systemu i prywatności); kanał telefoniczny obsługuje pracownik administracji wprowadzający zgłoszenie w imieniu mieszkańca (FR-013).
+- FR-024: Zarządca lub pracownik administracji może zresetować hasło konta mieszkańca (zarządca — każdego konta). Reset nadaje hasło tymczasowe ze zmianą wymuszoną przy następnym logowaniu i kończy wszystkie sesje tego konta. Priority: must-have
+  > Decyzja użytkownika (2026-12-06): bez resetu zapomniane hasło nie ma w produkcji ścieżki naprawy (konta zakłada administracja, a ręcznych zmian w bazie nie robimy). Mieszkaniec, który nie korzysta z e-maila, odzyskuje dostęp przez administrację, tak jak dziś dzwoni.
+- FR-025: Użytkownik może zresetować zapomniane hasło przez unikatowy link wysłany na adres e-mail jego konta. Link jest ważny 10 minut i jednorazowy. Priority: must-have
+  > Decyzja użytkownika (2026-12-06): mieszkaniec odzyskuje dostęp sam, bez telefonu do administracji. Formularz „nie pamiętam hasła” odpowiada tak samo dla istniejącego i nieistniejącego adresu, żeby nie ujawniać, kto ma konto. Drugi wyjątek od zasady „brak powiadomień wychodzących” (## Non-Goals).
+
+### Zarządzanie kontami
+> Decyzja użytkownika (2026-12-06): pełne zarządzanie kontami w MVP (dodawanie, edycja, blokowanie, usuwanie, zmiana roli, „Moje konto”, historia zmian, dane kontaktowe). Reguły wspólne dla FR-026–FR-031 w ## Business Logic, sekcja „Zarządzanie kontami”.
+
+- FR-026: Zarządca lub pracownik administracji może przeglądać listę kont (wyszukiwanie po imieniu i nazwisku, e-mailu i numerze lokalu; filtr roli i stanu: aktywne, zablokowane) i edytować dane konta: imię i nazwisko, e-mail, telefon, numer lokalu. Pracownik administracji — tylko konta mieszkańców. Priority: must-have
+- FR-027: Zarządca lub pracownik administracji może zablokować i odblokować konto. Blokada działa natychmiast: kończy wszystkie sesje konta, a zablokowany użytkownik nie może się zalogować. Dane konta i jego zgłoszenia zostają bez zmian. Odblokowanie zdejmuje też czasową blokadę po błędnych hasłach. Priority: must-have
+- FR-028: Zarządca lub pracownik administracji może usunąć konto. Konto bez zgłoszeń jest usuwane całkowicie. Konto ze zgłoszeniami jest **anonimizowane**: dane osobowe konta znikają, logowanie staje się niemożliwe, a zgłoszenia zostają z oznaczeniem „Konto usunięte” zamiast zgłaszającego. Operacja jest nieodwracalna i wymaga potwierdzenia. Priority: must-have
+  > Decyzja użytkownika (2026-12-06): anonimizacja zamiast usuwania zgłoszeń godzi guardrail „nieusuwalność danych” (zgłoszenia i ich historia zostają) z RODO (dane osobowe mieszkańca, który się wyprowadził, nie zostają bezterminowo). Anonimizacja treści zgłoszeń (opis, miejsce usterki) pozostaje poza MVP (FR-016).
+- FR-029: Zarządca może zmienić rolę konta. Zmiana działa od razu i kończy wszystkie sesje tego konta. Priority: must-have
+- FR-030: Użytkownik może w „Moje konto” zobaczyć swoje dane, zmienić hasło (podając obecne) oraz zmienić imię i nazwisko i telefon. E-mail i numer lokalu zmienia administracja (FR-026). Priority: must-have
+- FR-031: Zarządca może zobaczyć historię zmian konta: kto, kiedy i jaką operację wykonał (założenie, edycja ze wskazaniem zmienionych pól, blokada, odblokowanie, reset hasła, zmiana roli, usunięcie). Priority: must-have
 
 ### Zgłaszanie
 - FR-003: Mieszkaniec może utworzyć zgłoszenie usterki dla swojej wspólnoty. Priority: must-have
@@ -163,6 +179,18 @@ Doprecyzowania (decyzje użytkownika 2026-11-26):
 - **Zegar terminu:** liczony **całą dobę, 7 dni w tygodniu** (bez godzin pracy).
 - **Kategoria wybierana przez mieszkańca + słowa kluczowe:** **wyższy z dwóch priorytetów wygrywa** — kategoria ma domyślny priorytet, trafienie w katalogu słów kluczowych może go podnieść (np. kategoria „hydraulika” → niższy priorytet, ale „zalewa” w opisie → P1). Wpływ na „Do oceny” → Open Questions.
 - **Korekta zarządcy (FR-014):** zapisuje kto, kiedy, z jakiego priorytetu na jaki.
+- **Reset hasła (FR-024, FR-025):** link z e-maila jest ważny 10 minut od wysłania i działa tylko raz; użycie go albo wysłanie nowego unieważnia wcześniejsze linki. Prośba o link dla adresu bez konta daje ten sam komunikat co dla istniejącego, ale nic nie wysyła. Niedostępność usługi e-mail nie blokuje logowania ani resetu przez administrację (FR-024).
+- **Zarządzanie kontami (FR-001, FR-024, FR-026–FR-031; decyzje użytkownika 2026-12-06):**
+  - **Kto kim zarządza:** pracownik administracji zakłada, edytuje, blokuje, odblokowuje, usuwa i resetuje hasła **tylko kont mieszkańców**. Zarządca robi to samo dla **wszystkich kont** i jako jedyny zmienia role.
+  - **Zabezpieczenia:** nikt nie blokuje, nie usuwa ani nie zmienia roli **własnego** konta (własne dane i hasło zmienia przez „Moje konto”). System nie pozwala zablokować, usunąć ani zmienić roli **ostatniego aktywnego zarządcy**.
+  - **E-mail** jest loginem i musi być unikalny wśród kont.
+  - **Hasło tymczasowe** generuje system zgodnie z polityką haseł i pokazuje je raz osobie zakładającej konto lub resetującej hasło. Po zalogowaniu hasłem tymczasowym użytkownik może tylko ustawić nowe hasło; reszta aplikacji jest niedostępna do czasu zmiany.
+  - **Link zaproszenia (FR-001)** jest ważny 72 godziny (wartość startowa, konfigurowalna) i działa raz. Ponowne wysłanie unieważnia wcześniejszy link. Konto z niewykorzystanym linkiem jest widoczne na liście jako „oczekuje na aktywację”; administracja może wysłać link ponownie albo nadać hasło tymczasowe. Niedostępność usługi e-mail nie blokuje zakładania kont: zostaje hasło tymczasowe.
+  - **Natychmiastowość:** blokada, usunięcie, zmiana roli i reset hasła przez administrację kończą wszystkie sesje konta, a najbliższe żądanie tego użytkownika jest odrzucane (nie dopiero po wygaśnięciu tokenu). Zmiana hasła w „Moje konto” kończy pozostałe sesje użytkownika, bieżąca trwa.
+  - **Komunikat logowania** dla konta zablokowanego: „Konto zablokowane — skontaktuj się z administracją”. Konto usunięte zachowuje się jak nieistniejące.
+  - **Anonimizacja (FR-028)** zastępuje imię i nazwisko tekstem „Konto usunięte”, e-mail unikalnym znacznikiem, czyści telefon i numer lokalu, usuwa hasło i sesje. Opis i miejsce usterki w zgłoszeniach nie są zmieniane (FR-016 poza MVP).
+  - **Telefon i numer lokalu** są opcjonalne. Widzą je tylko właściciel konta, pracownik administracji i zarządca; nigdy nie trafiają na wspólną listę zgłoszeń (FR-015).
+  - **Historia zmian (FR-031)** zapisuje operację, wykonawcę, czas i **nazwy** zmienionych pól, bez wartości (żeby po anonimizacji nie zostały w niej dane osobowe) i nigdy bez haseł. Historia zostaje po usunięciu konta.
 - **Podpowiedź AI (FR-022):** dostępna tylko dla zgłoszeń „Do oceny”, wywoływana na żądanie zarządcy (przycisk), bez przetwarzania w tle. Wynik ma stały format (kategoria z listy kategorii, P1–P4, uzasadnienie); odpowiedź spoza listy kategorii lub priorytetów jest odrzucana. Zastosowanie podpowiedzi = zwykła korekta FR-014 (ślad: kto, kiedy, z jakiego na jaki) z oznaczeniem, że pochodziła z AI. Błąd lub przekroczenie czasu modelu → komunikat „podpowiedź niedostępna”, ręczna ocena działa bez zmian.
 - **Alert P1 (FR-023):** wysyłany, gdy zgłoszenie **przy utworzeniu** dostaje P1 (przez mieszkańca lub pracownika administracji — FR-013). Korekta priorytetu na P1 przez zarządcę (FR-014) alertu nie wysyła — zarządca już wie. Adres(y) odbiorcy z konfiguracji. Wysyłka po zapisaniu zgłoszenia; błąd wysyłki nie cofa ani nie blokuje zgłoszenia — jest logowany, a fakt wysłania lub błędu zapisywany przy zgłoszeniu (widoczny dla zarządcy). E-mail nie zawiera danych zgłaszającego poza tym, co i tak widzi zarządca.
 - **Karta bezpieczeństwa (FR-021):** atrybut katalogu może mieć przypisaną kartę bezpieczeństwa (stały tekst). Trafienie w taki atrybut pokazuje kartę mieszkańcowi razem z potwierdzeniem zgłoszenia i w podglądzie jego zgłoszenia; przy kilku trafieniach pokazywane są wszystkie przypisane karty. Korekta priorytetu przez zarządcę nie zmienia kart.
@@ -173,8 +201,9 @@ Doprecyzowania (decyzje użytkownika 2026-11-26):
 - Konta zakładają **zarządca oraz pracownik administracji**. Brak samodzielnej rejestracji.
 - MVP ma **3 role**:
   - **Mieszkaniec:** widzi **wszystkie zgłoszenia swojej wspólnoty i ich statusy** (jawność w obrębie wspólnoty, bez tożsamości zgłaszających i bez miejsca usterki); tworzy zgłoszenia.
-  - **Pracownik administracji:** wprowadza zgłoszenia w imieniu mieszkańca (FR-013); widzi zgłaszającego i miejsce usterki; zakłada konta.
-  - **Zarządca:** pełna obsługa zgłoszeń swojej wspólnoty (statusy, korekta priorytetu, ocena „Do oceny”, podpowiedź AI — FR-022); widzi zgłaszającego i miejsce usterki; zakłada konta.
+  - **Pracownik administracji:** wprowadza zgłoszenia w imieniu mieszkańca (FR-013); widzi zgłaszającego i miejsce usterki; zarządza kontami mieszkańców: zakłada, edytuje, blokuje, odblokowuje, usuwa i resetuje hasła (FR-001, FR-024, FR-026–FR-028).
+  - **Zarządca:** pełna obsługa zgłoszeń swojej wspólnoty (statusy, korekta priorytetu, ocena „Do oceny”, podpowiedź AI — FR-022); widzi zgłaszającego i miejsce usterki; zarządza wszystkimi kontami, zmienia role i widzi historię zmian kont (FR-001, FR-024, FR-026–FR-029, FR-031).
+  - **Każdy użytkownik** zarządza własnym hasłem i częścią danych w „Moje konto” (FR-030).
 - **Po MVP — pracownik serwisu** (FR-019, FR-020 = nice-to-have): należy do grupy przypisanej do wspólnoty, widzi zgłoszenia tylko tej wspólnoty wraz z kontaktem do zgłaszającego, może ustawiać „W realizacji” / „Zamknięte”, nie zmienia priorytetu. W MVP zarządca przekazuje serwisowi kontakt poza aplikacją.
 - Model wielowspólnotowy: dane wspólnot są od siebie odizolowane (pracownik spoza grupy nie widzi wspólnoty).
 - **Każde żądanie dostępu do danych wymaga uwierzytelnionej tożsamości i autoryzacji na poziomie roli.** **Każdy punkt dostępu do danych jest chroniony** — brak dostępnych „furtką" danych publicznych poza tym, co jawne z założenia (treści zgłoszeń bez tożsamości widoczne dla zalogowanych mieszkańców wspólnoty).
@@ -184,7 +213,7 @@ Uwaga zakresowa: pomysł wyjściowy mówił „jeden budynek"; powyższy model z
 ## Non-Goals
 
 MVP **nie** robi (potwierdzone przez użytkownika 2026-11-25):
-- **Brak powiadomień wychodzących (e-mail/SMS/push)** — o stanie zgłoszenia wszyscy dowiadują się z list w aplikacji; **Wyjątek: e-mail do zarządcy o zgłoszeniu P1 (FR-023, w MVP).** Po MVP do rozważenia kolejne powiadomienia, np. zmiana statusu dla mieszkańca, SMS przy P1.
+- **Brak powiadomień wychodzących (e-mail/SMS/push)** — o stanie zgłoszenia wszyscy dowiadują się z list w aplikacji; **Wyjątki: e-mail do zarządcy o zgłoszeniu P1 (FR-023, w MVP), e-mail z linkiem do resetu hasła wysyłany na prośbę użytkownika (FR-025, w MVP) oraz e-mail z linkiem do ustawienia pierwszego hasła, wysyłany przy zakładaniu konta, gdy administracja wybierze ten sposób (FR-001, w MVP).** Po MVP do rozważenia kolejne powiadomienia, np. zmiana statusu dla mieszkańca, SMS przy P1.
 - **Brak komentarzy/czatów pod zgłoszeniami** — komunikacja przy zgłoszeniu odbywa się poza aplikacją (telefon zarządcy / FR-013).
 - **Brak modułu raportów i analityki dla zarządu wspólnoty.**
 

@@ -1,0 +1,15 @@
+@page "/zgloszenia"
+@attribute [Authorize(Roles = AppRoles.Resident)]
+
+<PageTitle>Zgłoszenia – Zgłoszenia Wspólnoty</PageTitle>
+
+<UserGreeting />
+
+<MudPaper Outlined="true" Class="pa-6 mt-4 d-flex flex-column align-center gap-2">
+    <MudIcon Icon="@Icons.Material.Outlined.ReportProblem" Size="Size.Large" Color="Color.Primary" />
+    <MudText Typo="Typo.h6" Align="Align.Center">Nie masz jeszcze zgłoszeń</MudText>
+    <MudText Typo="Typo.body2" Align="Align.Center">
+        Wkrótce zgłosisz tu usterkę w budynku, od razu zobaczysz jej priorytet i termin reakcji,
+        a potem będziesz śledzić jej status. Tu pojawi się też lista zgłoszeń całej wspólnoty.
+    </MudText>
+</MudPaper>

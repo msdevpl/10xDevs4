@@ -73,12 +73,12 @@ Conclusion: **GitHub Issues** + **Milestones** + **labels** + **issue types** + 
 | `stream:A` | `#c5def5` | Ścieżka mieszkańca | F-01, S-01, S-02, S-03, S-04, S-07 |
 | `stream:B` | `#c5def5` | Obsługa zarządcy | S-05, S-07, S-08, S-11 |
 | `stream:C` | `#c5def5` | Alert P1 | S-06 |
-| `stream:D` | `#c5def5` | Kanał administracji | S-09, S-10 |
+| `stream:D` | `#c5def5` | Kanał administracji | S-09, S-10, S-12, S-13 |
 | `status:ready` | `#2ea44f` | Ready for `/10x-plan` | F-01 |
 | `status:blocked` | `#b60205` | Blocked by an open decision | S-02 |
 | `north-star` | `#fbca04` | Roadmap north star | S-02 |
 | `nice-to-have` | `#bfdadc` | Nice-to-have, after the main path | S-11 |
-| `external-blocker` | `#d93f0b` | Waits on an account or resource outside the repo | S-06 (e-mail service), S-11 (Azure OpenAI) |
+| `external-blocker` | `#d93f0b` | Waits on an account or resource outside the repo | S-06 (e-mail service), S-11 (Azure OpenAI), S-13 (e-mail service) |
 
 The roadmap status "proposed" is the default, so it has no label. The existing `question` label is reused for Q-issues.
 
@@ -100,6 +100,8 @@ Milestone: [M-01: Przepływ MVP 1–8 działa end-to-end](https://github.com/msd
 | S-09 | [#26](https://github.com/msdevpl/10xDevs4/issues/26) | Feature | slice, stream:D | #19 |
 | S-10 | [#27](https://github.com/msdevpl/10xDevs4/issues/27) | Feature | slice, stream:D | #18 |
 | S-11 | [#28](https://github.com/msdevpl/10xDevs4/issues/28) | Feature | slice, stream:B, nice-to-have, external-blocker | #25, #34 (Q-6) |
+| S-12 | [#39](https://github.com/msdevpl/10xDevs4/issues/39) | Feature | slice, stream:D | #27, #19 |
+| S-13 | [#40](https://github.com/msdevpl/10xDevs4/issues/40) | Feature | slice, stream:D, external-blocker | #27, #34 (Q-6) |
 | Q-1 | [#29](https://github.com/msdevpl/10xDevs4/issues/29) | Task | question | — |
 | Q-2 | [#30](https://github.com/msdevpl/10xDevs4/issues/30) | Task | question | — (blocks #19) |
 | Q-3 | [#31](https://github.com/msdevpl/10xDevs4/issues/31) | Task | question | — |
@@ -108,6 +110,8 @@ Milestone: [M-01: Przepływ MVP 1–8 działa end-to-end](https://github.com/msd
 | Q-6 | [#34](https://github.com/msdevpl/10xDevs4/issues/34) | Task | question | — (blocks #23, #28) |
 
 Totals: 1 milestone, 11 new labels, 18 issues (12 roadmap + 6 questions), 15 native "blocked by" links.
+
+Update 2026-12-06 (full account management): #27 (S-10) retitled and rescoped; new #39 (S-12) and #40 (S-13) with 4 native "blocked by" links; #34 (Q-6) now also blocks S-13. Total: 20 issues, 19 native links.
 
 ### Question titles (English)
 
