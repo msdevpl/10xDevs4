@@ -615,29 +615,29 @@ None significant. Sign-in is one lookup by e-mail plus a password hash check (PB
 - [x] 2.3 Seeder tests pass: `dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~AccountSeederTests"` — 88f424f
 - [x] 2.4 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx` — 88f424f
 - [x] 2.5 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes` — 88f424f
-- [x] 2.8 Schema amendment: regenerated migration matches the model: `dotnet ef migrations has-pending-model-changes`
-- [x] 2.9 Schema amendment: regenerated migration applies locally after reverting to `InitialCreate`: `dotnet ef database update`
-- [x] 2.10 Schema amendment: all tests pass: `dotnet test ZgloszeniaWspolnoty.slnx`
-- [x] 2.11 Schema amendment: style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes`
+- [x] 2.8 Schema amendment: regenerated migration matches the model: `dotnet ef migrations has-pending-model-changes` — ed4fbfa
+- [x] 2.9 Schema amendment: regenerated migration applies locally after reverting to `InitialCreate`: `dotnet ef database update` — ed4fbfa
+- [x] 2.10 Schema amendment: all tests pass: `dotnet test ZgloszeniaWspolnoty.slnx` — ed4fbfa
+- [x] 2.11 Schema amendment: style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes` — ed4fbfa
 
 #### Manual
 
 - [x] 2.6 Migration review: only table and index creation plus the role inserts — 88f424f
 - [x] 2.7 Seeder logs show three accounts created on the first start and skipped on the second — 88f424f
-- [x] 2.12 Schema amendment: migration review shows `EnsureSchema("identity")`, every Identity table and `RefreshTokens` in `identity`, nothing new in `dbo`
+- [x] 2.12 Schema amendment: migration review shows `EnsureSchema("identity")`, every Identity table and `RefreshTokens` in `identity`, nothing new in `dbo` — ed4fbfa
 
 ### Phase 3: Authentication API
 
 #### Automated
 
-- [ ] 3.1 Auth tests pass: `dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~AuthEndpointsTests|FullyQualifiedName~AuthConfigurationTests"`
-- [ ] 3.2 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx`
-- [ ] 3.3 Model matches migrations: `dotnet ef migrations has-pending-model-changes`
-- [ ] 3.4 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes`
+- [x] 3.1 Auth tests pass: `dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~AuthEndpointsTests|FullyQualifiedName~AuthConfigurationTests"`
+- [x] 3.2 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx`
+- [x] 3.3 Model matches migrations: `dotnet ef migrations has-pending-model-changes`
+- [x] 3.4 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes`
 
 #### Manual
 
-- [ ] 3.5 The `ZgloszeniaWspolnoty.Api.http` sequence (login → me → refresh → logout) works locally with a seeded account
+- [x] 3.5 The `ZgloszeniaWspolnoty.Api.http` sequence (login → me → refresh → logout) works locally with a seeded account
 
 ### Phase 4: MudBlazor client, sign-in and role screens
 

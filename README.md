@@ -37,7 +37,7 @@ Pełne wymagania: [`context/foundation/prd.md`](context/foundation/prd.md).
 | Kontrakt API | projekt `Contracts`, wspólne DTO dla API i klienta |
 | Aktualizacje na żywo | ASP.NET Core SignalR (silnie typowane huby) *(planowane)* |
 | Baza danych | Azure SQL / SQL Server, EF Core *(planowane)* |
-| Uwierzytelnianie | ASP.NET Core Identity + własne tokeny JWT z odświeżaniem *(planowane)* |
+| Uwierzytelnianie | ASP.NET Core Identity + własne tokeny JWT (15 min) z rotowanym tokenem odświeżania (12 h) |
 | AI | Azure OpenAI (UE) przez `Microsoft.Extensions.AI`, podpowiedź triage; dostawca wybierany w konfiguracji, OpenRouter tylko lokalnie do porównywania modeli na danych syntetycznych *(planowane)* |
 | E-mail | SendGrid, alert P1 *(planowane)* |
 | Testy | xUnit, `WebApplicationFactory` (testy integracyjne API) |
@@ -159,6 +159,20 @@ dotnet ef database update --project src/ZgloszeniaWspolnoty.Infrastructure --sta
 
 Alternatywnie można usunąć lokalną bazę (`docker compose down -v`, potem `docker compose up -d`) i zastosować migracje od zera.
 
+### Klucz JWT (lokalnie)
+
+API podpisuje tokeny dostępu kluczem `Jwt:SigningKey` i bez niego nie wystartuje (błąd walidacji konfiguracji przy starcie). Klucz musi mieć co najmniej 32 znaki i trafia wyłącznie do user-secrets, nigdy do `appsettings*.json`:
+
+```bash
+# macOS / Linux
+dotnet user-secrets set Jwt:SigningKey "$(openssl rand -base64 48)" --project src/ZgloszeniaWspolnoty.Api
+
+# Windows (PowerShell)
+dotnet user-secrets set Jwt:SigningKey ([Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))) --project src/ZgloszeniaWspolnoty.Api
+```
+
+Zmiana klucza unieważnia wydane tokeny dostępu, ale nie tokeny odświeżania (te są w bazie).
+
 ### Konta startowe (lokalnie)
 
 Konta do logowania tworzy API przy starcie, na podstawie sekcji `SeedAccounts` w konfiguracji. Brakujące konta zakłada, a istniejących nie zmienia (ani hasła, ani roli, ani nazwy). Role: `Resident` (mieszkaniec), `Staff` (pracownik administracji), `Manager` (zarządca). Najpierw trzeba zastosować migracje (`dotnet ef database update`, krok 5 wyżej).
@@ -183,12 +197,47 @@ dotnet user-secrets list --project src/ZgloszeniaWspolnoty.Api   # kontrola: klu
 
 Hasło musi mieć co najmniej 6 znaków, wielką i małą literę, cyfrę oraz znak niealfanumeryczny. Wpis ze zbyt słabym hasłem albo nieznaną rolą API pomija i zapisuje błąd w logu (z numerem wpisu, bez e-maila i hasła), a pozostałe konta tworzy. Przy pierwszym starcie log pokazuje `Seed account 0 (Resident) created.`, przy kolejnych `... already exists; skipped.`
 
+### Sprawdzenie logowania
+
+Logowanie najprościej sprawdzić plikiem `.http` w `src/ZgloszeniaWspolnoty.Api`, przy działającym API. Plik wysyła po kolei: logowanie, `/api/me`, odświeżenie tokenu, wylogowanie i odświeżenie po wylogowaniu (401). Edytory przekazują tokeny między żądaniami różną składnią, dlatego są dwa pliki z tymi samymi żądaniami. Zmieniając żądania, popraw oba.
+
+| Plik | Edytor | Skąd bierze e-mail i hasło |
+|---|---|---|
+| `ZgloszeniaWspolnoty.Api.http` | Visual Studio (17.12+), VS Code z rozszerzeniem REST Client | `src/ZgloszeniaWspolnoty.Api/.env` |
+| `ZgloszeniaWspolnoty.Api.rider.http` | Rider | `src/ZgloszeniaWspolnoty.Api/http-client.private.env.json`, środowisko `dev` |
+
+Oba pliki z danymi są w `.gitignore`. Wpisz do nich e-mail i hasło jednego z kont startowych z user-secrets. Nigdy nie wpisuj tych danych w same pliki `.http`.
+
+`src/ZgloszeniaWspolnoty.Api/.env` (Visual Studio, VS Code):
+
+```
+HTTP_LOGIN_EMAIL=mieszkaniec@example.test
+HTTP_LOGIN_PASSWORD=<hasło>
+```
+
+`src/ZgloszeniaWspolnoty.Api/http-client.private.env.json` (Rider; przy uruchamianiu wybierz środowisko `dev`):
+
+```json
+{
+  "dev": {
+    "email": "mieszkaniec@example.test",
+    "password": "<hasło>"
+  }
+}
+```
+
 Przydatne adresy API:
 
 | Adres | Opis |
 |---|---|
-| `GET /health` | stan API i połączenia z bazą danych (`Healthy` albo `Unhealthy` z kodem 503), z niego korzysta klient |
-| `/openapi/v1.json` | opis API (tylko w trybie Development) |
+| `GET /health` | stan API i połączenia z bazą danych (`Healthy` albo `Unhealthy` z kodem 503), z niego korzysta klient; bez logowania |
+| `POST /api/auth/login` | logowanie e-mailem i hasłem; zwraca token dostępu, token odświeżania i dane użytkownika. Błędne dane i blokada konta (5 nieudanych prób, 5 minut): 401 z komunikatem w `title` |
+| `POST /api/auth/refresh` | nowa para tokenów za token odświeżania; stary token przestaje działać, a jego ponowne użycie unieważnia całą sesję (401) |
+| `POST /api/auth/logout` | wylogowanie: unieważnia token odświeżania i całą jego sesję; zawsze 204 |
+| `GET /api/me` | zalogowany użytkownik (e-mail, nazwa, rola); wymaga nagłówka `Authorization: Bearer <token>` |
+| `/openapi/v1.json` | opis API (tylko w trybie Development); bez logowania |
+
+Każdy inny adres API wymaga zalogowania (polityka domyślna). Adres dostępny bez logowania musi mieć jawnie `[AllowAnonymous]`.
 
 ## Testy
 
@@ -207,6 +256,10 @@ Testy integracyjne uruchamiają API w pamięci, więc nie trzeba go wcześniej s
 | `Cors:AllowedOrigins` | `Api/appsettings*.json` | adresy klienta, które mogą wywoływać API |
 | `ApiBaseAddress` | `Client/wwwroot/appsettings*.json` | adres API używany przez klienta |
 | `ConnectionStrings:Default` | lokalnie `dotnet user-secrets`, w produkcji sekret Container Apps (`ConnectionStrings__Default`) | connection string do bazy SQL Server / Azure SQL |
+| `Jwt:Issuer`, `Jwt:Audience` | `Api/appsettings.json` | wystawca i odbiorca tokenów dostępu |
+| `Jwt:SigningKey` | lokalnie `dotnet user-secrets`, w produkcji sekret Container Apps (`Jwt__SigningKey`) | klucz podpisu HS256, co najmniej 32 znaki; bez niego API nie startuje |
+| `Jwt:AccessTokenMinutes`, `Jwt:RefreshTokenHours` | domyślnie 15 i 12 (w kodzie), można nadpisać konfiguracją | czas ważności tokenu dostępu i tokenu odświeżania |
+| `SeedAccounts` | lokalnie `dotnet user-secrets`, w produkcji zmienne `SeedAccounts__N__*`, hasła jako sekrety Container Apps | konta startowe zakładane przy starcie API (sekcja „Konta startowe”) |
 
 Sekrety (klucz JWT, connection string, klucze SendGrid i Azure OpenAI) **nigdy nie trafiają do repozytorium**. Lokalnie przechowuje je `dotnet user-secrets`, a w produkcji sekrety Azure Container Apps.
 

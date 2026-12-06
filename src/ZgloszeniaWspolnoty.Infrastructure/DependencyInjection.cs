@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using ZgloszeniaWspolnoty.Application.Auth;
 using ZgloszeniaWspolnoty.Infrastructure.Identity;
 using ZgloszeniaWspolnoty.Infrastructure.Persistence;
 
@@ -50,6 +52,17 @@ public static class DependencyInjection
         // Startup accounts from the "SeedAccounts" configuration array, created in the background.
         services.AddScoped<AccountSeeder>();
         services.AddHostedService<AccountSeederHostedService>();
+
+        // Sign-in and tokens. The API refuses to start without Jwt:SigningKey (see JwtOptions).
+        services.AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IAuthService, AuthService>();
+
+        // Token issue and expiry read the clock through TimeProvider, so tests can move it.
+        services.TryAddSingleton(TimeProvider.System);
 
         return services;
     }

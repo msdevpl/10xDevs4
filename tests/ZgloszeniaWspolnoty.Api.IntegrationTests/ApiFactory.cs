@@ -43,9 +43,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await db.Database.MigrateAsync();
     }
 
+    // A fake key for test hosts only. Without a signing key, JwtOptions validation stops every host.
+    public const string JwtSigningKey = "integration-tests-only-signing-key-0123456789";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
+        builder.UseSetting("Jwt:SigningKey", JwtSigningKey);
         builder.ConfigureTestServices(services =>
         {
             var seederHostedService = services.Single(d =>
