@@ -204,8 +204,9 @@ jobs:
           exit 1
 
       # The unattended rollback allowed by infrastructure.md. The job still fails afterwards.
+      # Also on cancellation: a run cancelled during the smoke test must not leave an unverified image live.
       - name: Roll back to the previous image
-        if: failure() && env.PREV != ''
+        if: (failure() || cancelled()) && env.PREV != ''
         run: |
           echo "Rolling back to $PREV"
           az containerapp update -n "$APP" -g "$RG" --image "$PREV" -o none

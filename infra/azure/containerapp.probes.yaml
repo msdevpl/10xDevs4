@@ -5,6 +5,8 @@
 # now checks the database, and the first Entra token plus the connection to swedencentral can
 # take 5-10 s. The period and threshold are unchanged, so a healthy start is not slower.
 # If Container Apps rejects a timeout longer than the period, use periodSeconds: 10.
+# The readiness timeout was raised from 3 s to 10 s (sql-walking-skeleton review, F4): a slower
+# database check (up to 8 s) must not mark the only replica unready and put the API behind 503.
 probes:
 - type: Startup
   httpGet:
@@ -20,4 +22,4 @@ probes:
     port: 8080
   periodSeconds: 10
   failureThreshold: 3
-  timeoutSeconds: 3
+  timeoutSeconds: 10
