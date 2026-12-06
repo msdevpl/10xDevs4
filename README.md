@@ -150,6 +150,15 @@ dotnet ef database update --project src/ZgloszeniaWspolnoty.Infrastructure --sta
 
 Migracje trafiają do `src/ZgloszeniaWspolnoty.Infrastructure/Persistence/Migrations`. `.editorconfig` oznacza ten katalog jako kod generowany, więc `dotnet format` go pomija i po `migrations add` nie trzeba niczego poprawiać ręcznie. Migracje mają być wyłącznie addytywne: wycofanie wdrożenia uruchamia starszy kod na nowym schemacie.
 
+Tabele kont (ASP.NET Core Identity i `RefreshTokens`) leżą w schemacie `identity`, pozostałe tabele i `__EFMigrationsHistory` w `dbo`. Migracja `AddIdentityAndRefreshTokens` została wygenerowana ponownie pod tą samą nazwą, już ze schematem `identity`. Kto zastosował lokalnie jej wcześniejszą wersję (tabele kont w `dbo`), najpierw ją wycofuje, a potem stosuje migracje od nowa (lokalne konta zostaną usunięte, seeder założy je przy następnym starcie API):
+
+```bash
+dotnet ef database update InitialCreate --project src/ZgloszeniaWspolnoty.Infrastructure --startup-project src/ZgloszeniaWspolnoty.Api
+dotnet ef database update --project src/ZgloszeniaWspolnoty.Infrastructure --startup-project src/ZgloszeniaWspolnoty.Api
+```
+
+Alternatywnie można usunąć lokalną bazę (`docker compose down -v`, potem `docker compose up -d`) i zastosować migracje od zera.
+
 ### Konta startowe (lokalnie)
 
 Konta do logowania tworzy API przy starcie, na podstawie sekcji `SeedAccounts` w konfiguracji. Brakujące konta zakłada, a istniejących nie zmienia (ani hasła, ani roli, ani nazwy). Role: `Resident` (mieszkaniec), `Staff` (pracownik administracji), `Manager` (zarządca). Najpierw trzeba zastosować migracje (`dotnet ef database update`, krok 5 wyżej).

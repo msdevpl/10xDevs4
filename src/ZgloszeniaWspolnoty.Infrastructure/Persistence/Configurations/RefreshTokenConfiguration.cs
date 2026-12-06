@@ -8,6 +8,8 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
 {
     public void Configure(EntityTypeBuilder<RefreshToken> builder)
     {
+        builder.ToTable("RefreshTokens", IdentitySchema.Name);
+
         builder.HasKey(t => t.Id);
 
         // SHA-256 hex digest.
