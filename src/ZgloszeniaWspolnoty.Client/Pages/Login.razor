@@ -1,0 +1,82 @@
+@page "/logowanie"
+@attribute [AllowAnonymous]
+@inject AuthSession Session
+@inject NavigationManager Navigation
+
+<PageTitle>Logowanie – Zgłoszenia Wspólnoty</PageTitle>
+
+@if (showForm)
+{
+    <MudPaper Elevation="1" MaxWidth="420px" Class="pa-6 mx-auto mt-4">
+        <MudText Typo="Typo.h5" HtmlTag="h1" GutterBottom="true">Logowanie</MudText>
+
+        @if (error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-4">@error</MudAlert>
+        }
+
+        @* novalidate: the Polish DataAnnotations messages replace the browser's own e-mail check. *@
+        <EditForm Model="model" OnValidSubmit="SignInAsync" novalidate>
+            <DataAnnotationsValidator />
+            <MudStack Spacing="3">
+                <MudTextField @bind-Value="model.Email" For="@(() => model.Email)" Label="E-mail"
+                              InputType="InputType.Email" Variant="Variant.Outlined" Disabled="isSubmitting" />
+                <MudTextField @bind-Value="model.Password" For="@(() => model.Password)" Label="Hasło"
+                              InputType="InputType.Password" Variant="Variant.Outlined" Disabled="isSubmitting" />
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary"
+                           FullWidth="true" Disabled="isSubmitting">
+                    @if (isSubmitting)
+                    {
+                        <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" />
+                        <span>Logowanie…</span>
+                    }
+                    else
+                    {
+                        <span>Zaloguj się</span>
+                    }
+                </MudButton>
+            </MudStack>
+        </EditForm>
+    </MudPaper>
+}
+
+@code {
+    private readonly LoginRequest model = new();
+
+    private bool showForm;
+    private bool isSubmitting;
+    private string? error;
+
+    [SupplyParameterFromQuery]
+    public string? ReturnUrl { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (await Session.GetUserAsync() is not null)
+        {
+            Navigation.NavigateTo(AppPaths.SafeReturnUrl(ReturnUrl), replace: true);
+            return;
+        }
+
+        showForm = true;
+    }
+
+    private async Task SignInAsync()
+    {
+        isSubmitting = true;
+        error = null;
+        try
+        {
+            error = await Session.SignInAsync(model, CancellationToken.None);
+        }
+        finally
+        {
+            isSubmitting = false;
+        }
+
+        if (error is null)
+        {
+            Navigation.NavigateTo(AppPaths.SafeReturnUrl(ReturnUrl), replace: true);
+        }
+    }
+}

@@ -4,15 +4,18 @@
 
 @if (isApiReady == false)
 {
-    <div class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
-        <span>
-            <strong>Serwer jest niedostępny.</strong>
-            Nie udało się połączyć z API, więc część funkcji nie będzie działać.
-        </span>
-        <button type="button" class="btn btn-sm btn-outline-dark" @onclick="CheckAsync" disabled="@isChecking">
-            @(isChecking ? "Sprawdzanie…" : "Spróbuj ponownie")
-        </button>
-    </div>
+    <MudAlert Severity="Severity.Warning" Class="mb-4">
+        <div class="d-flex flex-wrap align-center justify-space-between gap-2">
+            <span>
+                <strong>Serwer jest niedostępny.</strong>
+                Nie udało się połączyć z API, więc część funkcji nie będzie działać.
+            </span>
+            <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Inherit"
+                       OnClick="CheckAsync" Disabled="isChecking">
+                @(isChecking ? "Sprawdzanie…" : "Spróbuj ponownie")
+            </MudButton>
+        </div>
+    </MudAlert>
 }
 
 @code {

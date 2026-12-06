@@ -1,9 +1,10 @@
 namespace ZgloszeniaWspolnoty.Client.Services;
 
 /// <summary>
-/// Checks whether the API is reachable and ready, using its <c>/health</c> endpoint.
+/// Checks whether the API is reachable and ready, using its anonymous <c>/health</c> endpoint
+/// (through the client without the token handler).
 /// </summary>
-public sealed class ApiHealthService(HttpClient http, ILogger<ApiHealthService> logger)
+public sealed class ApiHealthService(IHttpClientFactory httpClientFactory, ILogger<ApiHealthService> logger)
 {
     private static readonly TimeSpan CheckTimeout = TimeSpan.FromSeconds(5);
 
@@ -16,6 +17,7 @@ public sealed class ApiHealthService(HttpClient http, ILogger<ApiHealthService> 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(CheckTimeout);
 
+        var http = httpClientFactory.CreateClient(ApiHttpClients.Anonymous);
         try
         {
             using var response = await http.GetAsync("health", timeout.Token);

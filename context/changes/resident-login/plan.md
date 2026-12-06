@@ -630,35 +630,35 @@ None significant. Sign-in is one lookup by e-mail plus a password hash check (PB
 
 #### Automated
 
-- [x] 3.1 Auth tests pass: `dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~AuthEndpointsTests|FullyQualifiedName~AuthConfigurationTests"`
-- [x] 3.2 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx`
-- [x] 3.3 Model matches migrations: `dotnet ef migrations has-pending-model-changes`
-- [x] 3.4 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes`
+- [x] 3.1 Auth tests pass: `dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~AuthEndpointsTests|FullyQualifiedName~AuthConfigurationTests"` — 00c2c34
+- [x] 3.2 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx` — 00c2c34
+- [x] 3.3 Model matches migrations: `dotnet ef migrations has-pending-model-changes` — 00c2c34
+- [x] 3.4 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes` — 00c2c34
 
 #### Manual
 
-- [x] 3.5 The `ZgloszeniaWspolnoty.Api.http` sequence (login → me → refresh → logout) works locally with a seeded account
+- [x] 3.5 The `ZgloszeniaWspolnoty.Api.http` sequence (login → me → refresh → logout) works locally with a seeded account — 00c2c34
 
 ### Phase 4: MudBlazor client, sign-in and role screens
 
 #### Automated
 
-- [ ] 4.1 Solution builds: `dotnet build ZgloszeniaWspolnoty.slnx`
-- [ ] 4.2 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx`
-- [ ] 4.3 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes`
-- [ ] 4.4 Client publishes: `dotnet publish src/ZgloszeniaWspolnoty.Client -c Release -o publish/client`
-- [ ] 4.5 No Bootstrap in the client: `git grep -n -i bootstrap -- src/ZgloszeniaWspolnoty.Client` returns nothing
+- [x] 4.1 Solution builds: `dotnet build ZgloszeniaWspolnoty.slnx`
+- [x] 4.2 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx`
+- [x] 4.3 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes`
+- [x] 4.4 Client publishes: `dotnet publish src/ZgloszeniaWspolnoty.Client -c Release -o publish/client`
+- [x] 4.5 No Bootstrap in the client: `git grep -n -i bootstrap -- src/ZgloszeniaWspolnoty.Client` returns nothing
 
 #### Manual
 
-- [ ] 4.6 Signing in with each of the three roles leads to the right screen with the greeting from `/api/me`
-- [ ] 4.7 A wrong password shows a message, and after 5 attempts the lockout message
-- [ ] 4.8 F5 keeps the session, and closing the tab requires signing in again
-- [ ] 4.9 Another role's screen shows "Brak dostępu", and a signed-out user returns to the requested URL after sign-in
-- [ ] 4.10 Silent token refresh works with `Jwt:AccessTokenMinutes=1`
-- [ ] 4.11 The 360 px view is readable, with no horizontal scrolling
-- [ ] 4.12 Sign-out returns to `/logowanie`, and the back button doesn't show a protected screen
-- [ ] 4.13 A failed refresh signs the user out and lands on `/logowanie`
+- [x] 4.6 Signing in with each of the three roles leads to the right screen with the greeting from `/api/me`
+- [x] 4.7 A wrong password shows a message, and after 5 attempts the lockout message
+- [x] 4.8 F5 keeps the session, and closing the tab requires signing in again
+- [x] 4.9 Another role's screen shows "Brak dostępu", and a signed-out user returns to the requested URL after sign-in
+- [x] 4.10 Silent token refresh works with `Jwt:AccessTokenMinutes=1`
+- [x] 4.11 The 360 px view is readable, with no horizontal scrolling
+- [x] 4.12 Sign-out returns to `/logowanie`, and the back button doesn't show a protected screen
+- [x] 4.13 A failed refresh signs the user out and lands on `/logowanie`
 
 ### Phase 5: Production rollout
 

@@ -1,0 +1,29 @@
+@page "/brak-dostepu"
+@* Also rendered by App.razor in place of a page the signed-in user's role may not open. *@
+
+<PageTitle>Brak dostępu – Zgłoszenia Wspólnoty</PageTitle>
+
+<MudPaper Outlined="true" Class="pa-6 d-flex flex-column align-center gap-2">
+    <MudIcon Icon="@Icons.Material.Outlined.Block" Size="Size.Large" Color="Color.Error" />
+    <MudText Typo="Typo.h5" HtmlTag="h1" Align="Align.Center">Brak dostępu</MudText>
+    <AuthorizeView>
+        <Authorized>
+            @{
+                var home = AppPaths.HomeFor(context.User.FindFirst(AuthClaimTypes.Role)?.Value);
+            }
+            <MudText Typo="Typo.body1" Align="Align.Center">Twoje konto nie ma uprawnień do tej strony.</MudText>
+            @if (home != AppPaths.AccessDenied)
+            {
+                <MudButton Href="@home" Variant="Variant.Filled" Color="Color.Primary" Class="mt-2">
+                    Przejdź do swojego ekranu
+                </MudButton>
+            }
+        </Authorized>
+        <NotAuthorized>
+            <MudText Typo="Typo.body1" Align="Align.Center">Zaloguj się, aby kontynuować.</MudText>
+            <MudButton Href="@AppPaths.Login" Variant="Variant.Filled" Color="Color.Primary" Class="mt-2">
+                Zaloguj się
+            </MudButton>
+        </NotAuthorized>
+    </AuthorizeView>
+</MudPaper>

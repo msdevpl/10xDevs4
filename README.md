@@ -33,7 +33,7 @@ Pełne wymagania: [`context/foundation/prd.md`](context/foundation/prd.md).
 |---|---|
 | Backend | ASP.NET Core Web API (.NET 10), kontrolery |
 | Frontend | Blazor WebAssembly (standalone) |
-| Komponenty UI | MudBlazor (MIT, Material Design), zastępuje Bootstrapa z szablonu *(planowane)* |
+| Komponenty UI | MudBlazor (MIT, Material Design), jedyna biblioteka komponentów klienta |
 | Kontrakt API | projekt `Contracts`, wspólne DTO dla API i klienta |
 | Aktualizacje na żywo | ASP.NET Core SignalR (silnie typowane huby) *(planowane)* |
 | Baza danych | Azure SQL / SQL Server, EF Core *(planowane)* |
@@ -196,6 +196,29 @@ dotnet user-secrets list --project src/ZgloszeniaWspolnoty.Api   # kontrola: klu
 ```
 
 Hasło musi mieć co najmniej 6 znaków, wielką i małą literę, cyfrę oraz znak niealfanumeryczny. Wpis ze zbyt słabym hasłem albo nieznaną rolą API pomija i zapisuje błąd w logu (z numerem wpisu, bez e-maila i hasła), a pozostałe konta tworzy. Przy pierwszym starcie log pokazuje `Seed account 0 (Resident) created.`, przy kolejnych `... already exists; skipped.`
+
+### Logowanie w aplikacji (lokalnie)
+
+Przy działającym API i kliencie (sekcja „Uruchomienie”) otwórz `http://localhost:5127` i zaloguj się e-mailem i hasłem jednego z kont startowych z user-secrets. Każda rola trafia po zalogowaniu na swój ekran:
+
+| Adres | Kto | Co pokazuje |
+|---|---|---|
+| `/logowanie` | każdy | formularz logowania; zalogowanego użytkownika od razu przekierowuje dalej |
+| `/` | każdy | przekierowanie: mieszkaniec na `/zgloszenia`, zarządca na `/kolejka`, pracownik administracji na `/administracja`, niezalogowany na `/logowanie` |
+| `/zgloszenia` | mieszkaniec (`Resident`) | powitanie z `GET /api/me` i zapowiedź zgłaszania usterek |
+| `/kolejka` | zarządca (`Manager`) | powitanie z `GET /api/me` i zapowiedź kolejki zgłoszeń według SLA |
+| `/administracja` | pracownik administracji (`Staff`) | powitanie z `GET /api/me` i zapowiedź zakładania kont |
+| `/brak-dostepu` | zalogowany | informacja o braku uprawnień z odnośnikiem do własnego ekranu |
+
+Ekran innej roli pokazuje „Brak dostępu”. Niezalogowany użytkownik, który otworzy chroniony adres, trafia na `/logowanie`, a po zalogowaniu wraca pod ten adres.
+
+Sesja (tokeny i dane użytkownika) jest w `sessionStorage` przeglądarki: przetrwa odświeżenie strony (F5), a kończy się z zamknięciem karty. Klient sam dołącza token dostępu do żądań, odświeża go 30 s przed wygaśnięciem, a po odrzuconym odświeżeniu wylogowuje i wraca do `/logowanie`. Odświeżanie można sprawdzić, skracając lokalnie ważność tokenu dostępu do minuty:
+
+```bash
+dotnet run --project src/ZgloszeniaWspolnoty.Api --launch-profile http -- --Jwt:AccessTokenMinutes=1
+```
+
+Po zalogowaniu i odczekaniu dwóch minut ekran roli nadal pobiera dane, a w zakładce Network jest jedno żądanie `refresh`.
 
 ### Sprawdzenie logowania
 
