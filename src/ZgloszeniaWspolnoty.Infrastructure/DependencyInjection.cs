@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ZgloszeniaWspolnoty.Infrastructure.Identity;
 using ZgloszeniaWspolnoty.Infrastructure.Persistence;
 
 namespace ZgloszeniaWspolnoty.Infrastructure;
@@ -23,6 +25,31 @@ public static class DependencyInjection
         services.AddDbContext<AppDbContext>(options => options.UseSqlServer(
             configuration.GetConnectionString("Default"),
             sql => sql.EnableRetryOnFailure()));
+
+        // Accounts and roles. AddIdentityCore, not AddIdentity: AddIdentity registers cookie
+        // schemes and takes over the default authentication scheme. No token providers yet.
+        services.AddIdentityCore<AppUser>(options =>
+            {
+                // The Identity defaults, spelled out because they are the app's password policy.
+                options.Password.RequiredLength = 6;
+                options.Password.RequireUppercase = true;
+                options.Password.RequireLowercase = true;
+                options.Password.RequireDigit = true;
+                options.Password.RequireNonAlphanumeric = true;
+
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+                options.Lockout.AllowedForNewUsers = true;
+
+                options.User.RequireUniqueEmail = true;
+            })
+            .AddRoles<IdentityRole<Guid>>()
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddSignInManager();
+
+        // Startup accounts from the "SeedAccounts" configuration array, created in the background.
+        services.AddScoped<AccountSeeder>();
+        services.AddHostedService<AccountSeederHostedService>();
 
         return services;
     }

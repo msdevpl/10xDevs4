@@ -1,8 +1,22 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using ZgloszeniaWspolnoty.Infrastructure.Identity;
 
 namespace ZgloszeniaWspolnoty.Infrastructure.Persistence;
 
-// The single unit of work for the app. No entities yet: the InitialCreate migration only
-// creates __EFMigrationsHistory. Later slices add their DbSets and configurations here.
-// Migrations live in Persistence/Migrations in this assembly.
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options);
+// The single unit of work for the app: the ASP.NET Core Identity tables (accounts and roles,
+// with Guid keys) plus the app's own entities. Entity configurations live in
+// Persistence/Configurations, migrations in Persistence/Migrations in this assembly.
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
+    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options)
+{
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        // Identity's own mapping first, so the configurations below can extend it.
+        base.OnModelCreating(builder);
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
+}

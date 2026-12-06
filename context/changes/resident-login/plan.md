@@ -566,30 +566,30 @@ None significant. Sign-in is one lookup by e-mail plus a password hash check (PB
 
 #### Automated
 
-- [x] 1.1 Solution builds: `dotnet build ZgloszeniaWspolnoty.slnx`
-- [x] 1.2 Tests pass: `dotnet test ZgloszeniaWspolnoty.slnx`
-- [x] 1.3 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes`
-- [x] 1.4 No trace of the demo in code: `git grep -n -i -E "weather|SignalR.Client" -- src tests` returns nothing
-- [x] 1.6 No trace of the demo in the docs: `git grep -n -i weather -- CLAUDE.md README.md context/deployment/runbook.md` returns nothing
+- [x] 1.1 Solution builds: `dotnet build ZgloszeniaWspolnoty.slnx` — eab74a1
+- [x] 1.2 Tests pass: `dotnet test ZgloszeniaWspolnoty.slnx` — eab74a1
+- [x] 1.3 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes` — eab74a1
+- [x] 1.4 No trace of the demo in code: `git grep -n -i -E "weather|SignalR.Client" -- src tests` returns nothing — eab74a1
+- [x] 1.6 No trace of the demo in the docs: `git grep -n -i weather -- CLAUDE.md README.md context/deployment/runbook.md` returns nothing — eab74a1
 
 #### Manual
 
-- [x] 1.5 The client started locally loads without errors in the browser console, and the menu has no Weather item
+- [x] 1.5 The client started locally loads without errors in the browser console, and the menu has no Weather item — eab74a1
 
 ### Phase 2: Accounts and migration
 
 #### Automated
 
-- [ ] 2.1 Model matches migrations: `dotnet ef migrations has-pending-model-changes`
-- [ ] 2.2 Migration applies locally: `dotnet ef database update`
-- [ ] 2.3 Seeder tests pass: `dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~AccountSeederTests"`
-- [ ] 2.4 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx`
-- [ ] 2.5 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes`
+- [x] 2.1 Model matches migrations: `dotnet ef migrations has-pending-model-changes`
+- [x] 2.2 Migration applies locally: `dotnet ef database update`
+- [x] 2.3 Seeder tests pass: `dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~AccountSeederTests"`
+- [x] 2.4 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx`
+- [x] 2.5 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes`
 
 #### Manual
 
-- [ ] 2.6 Migration review: only table and index creation plus the role inserts
-- [ ] 2.7 Seeder logs show three accounts created on the first start and skipped on the second
+- [x] 2.6 Migration review: only table and index creation plus the role inserts
+- [x] 2.7 Seeder logs show three accounts created on the first start and skipped on the second
 
 ### Phase 3: Authentication API
 

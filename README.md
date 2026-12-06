@@ -150,6 +150,30 @@ dotnet ef database update --project src/ZgloszeniaWspolnoty.Infrastructure --sta
 
 Migracje trafiają do `src/ZgloszeniaWspolnoty.Infrastructure/Persistence/Migrations`. `.editorconfig` oznacza ten katalog jako kod generowany, więc `dotnet format` go pomija i po `migrations add` nie trzeba niczego poprawiać ręcznie. Migracje mają być wyłącznie addytywne: wycofanie wdrożenia uruchamia starszy kod na nowym schemacie.
 
+### Konta startowe (lokalnie)
+
+Konta do logowania tworzy API przy starcie, na podstawie sekcji `SeedAccounts` w konfiguracji. Brakujące konta zakłada, a istniejących nie zmienia (ani hasła, ani roli, ani nazwy). Role: `Resident` (mieszkaniec), `Staff` (pracownik administracji), `Manager` (zarządca). Najpierw trzeba zastosować migracje (`dotnet ef database update`, krok 5 wyżej).
+
+Konta wczytuje się do user-secrets jednym poleceniem z pliku JSON. Plik trzymaj **poza repozytorium** (np. w katalogu domowym), bo zawiera hasła. Przykład z danymi syntetycznymi, po jednym koncie na rolę (zamiast `<hasło>` wpisz własne hasła):
+
+```json
+{
+  "SeedAccounts": [
+    { "Email": "mieszkaniec@example.test", "DisplayName": "Anna Mieszkanka", "Role": "Resident", "Password": "<hasło>" },
+    { "Email": "pracownik@example.test", "DisplayName": "Piotr Pracownik", "Role": "Staff", "Password": "<hasło>" },
+    { "Email": "zarzadca@example.test", "DisplayName": "Zofia Zarządczyni", "Role": "Manager", "Password": "<hasło>" }
+  ]
+}
+```
+
+```bash
+# dotnet user-secrets set czyta JSON ze standardowego wejścia; pozostałe sekrety (np. connection string) zostają
+cat ~/seed-accounts.json | dotnet user-secrets set --project src/ZgloszeniaWspolnoty.Api
+dotnet user-secrets list --project src/ZgloszeniaWspolnoty.Api   # kontrola: klucze SeedAccounts:0:Email itd.
+```
+
+Hasło musi mieć co najmniej 6 znaków, wielką i małą literę, cyfrę oraz znak niealfanumeryczny. Wpis ze zbyt słabym hasłem albo nieznaną rolą API pomija i zapisuje błąd w logu (z numerem wpisu, bez e-maila i hasła), a pozostałe konta tworzy. Przy pierwszym starcie log pokazuje `Seed account 0 (Resident) created.`, przy kolejnych `... already exists; skipped.`
+
 Przydatne adresy API:
 
 | Adres | Opis |
