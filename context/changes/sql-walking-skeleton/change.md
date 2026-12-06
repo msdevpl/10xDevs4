@@ -1,7 +1,7 @@
 ---
 change_id: sql-walking-skeleton
 title: Connect the API to SQL Server locally and Azure SQL with migrations
-status: implementing
+status: implemented
 created: 2026-12-06
 updated: 2026-12-06
 archived_at: null

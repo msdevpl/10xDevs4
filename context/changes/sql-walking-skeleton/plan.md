@@ -463,7 +463,7 @@ If `CREATE USER` returns "Principal could not be resolved", use the `WITH OBJECT
 
 #### Manual
 
-- [ ] 3.5 Deploy run after merge shows migrate and deploy-api green
-- [ ] 3.6 Production /health is Healthy and the client shows the API as available
-- [ ] 3.7 __EFMigrationsHistory in production contains InitialCreate
-- [ ] 3.8 No leftover gh-* or dev-* firewall rules
+- [x] 3.5 Deploy run after merge shows migrate and deploy-api green
+- [x] 3.6 Production /health is Healthy and the client shows the API as available
+- [x] 3.7 __EFMigrationsHistory in production contains InitialCreate
+- [x] 3.8 No leftover gh-* or dev-* firewall rules
