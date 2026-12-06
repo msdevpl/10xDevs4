@@ -52,7 +52,7 @@ Zgłoszenia usterek we wspólnocie spływają dziś telefonicznie: gubią się, 
 | S-07  | manager-status-change      | zarządca zmienia status zgłoszenia, a mieszkaniec widzi nowy status                  | S-04, S-05    | US-01, FR-010, Success Criteria — Guardrails (nic nie zmienia stanu bez śladu) | proposed |
 | S-08  | priority-correction        | zarządca koryguje priorytet lub ocenia „Do oceny”, ze śladem kto/kiedy/z czego na co | S-05          | FR-014, Success Criteria — Guardrails (przewidywalność SLA, nic bez śladu) | proposed |
 | S-09  | assisted-ticket-entry      | pracownik administracji wprowadza zgłoszenie w imieniu mieszkańca                     | S-02          | FR-013 | proposed |
-| S-10  | account-creation           | administracja przegląda konta, zakłada konto z hasłem tymczasowym i resetuje hasło; użytkownik zmienia hasło w „Moje konto” | S-01          | FR-001 (hasło tymczasowe), FR-024, FR-026 (lista), FR-030, FR-031 (zapis), Access Control | proposed |
+| S-10  | account-creation           | administracja przegląda konta, zakłada konto z hasłem tymczasowym i resetuje hasło; użytkownik zmienia hasło w „Moje konto” | S-01          | FR-001 (hasło tymczasowe), FR-024, FR-026 (lista), FR-030, FR-031 (zapis), Access Control | ready    |
 | S-11  | ai-triage-suggestion       | zarządca prosi o podpowiedź AI dla „Do oceny” i stosuje ją jednym kliknięciem         | S-08          | FR-022, NFR (niedostępność AI nie blokuje innych funkcji; postęp przy ~2 s) | proposed |
 | S-12  | account-lifecycle          | administracja edytuje, blokuje, odblokowuje i usuwa (anonimizuje) konto; zarządca zmienia rolę i widzi historię zmian | S-10, S-02    | FR-026 (edycja), FR-027, FR-028, FR-029, FR-031 (podgląd), Access Control | proposed |
 | S-13  | account-email-links        | nowy użytkownik ustawia pierwsze hasło z linku w e-mailu; użytkownik resetuje zapomniane hasło linkiem | S-10          | FR-001 (link), FR-025 | proposed |
@@ -216,14 +216,14 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Outcome:** Zarządca lub pracownik administracji przegląda listę kont (wyszukiwanie, filtr roli i stanu), zakłada konto (pracownik administracji — tylko mieszkańca) z imieniem i nazwiskiem, e-mailem, rolą oraz opcjonalnym telefonem i numerem lokalu, i dostaje jednorazowo pokazane hasło tymczasowe. Mieszkaniec loguje się nim i musi ustawić własne hasło, zanim zobaczy cokolwiek innego. Administracja resetuje hasło konta tym samym mechanizmem, a reset kończy sesje konta. Każdy użytkownik w „Moje konto” widzi swoje dane, zmienia hasło (podając obecne), imię i nazwisko oraz telefon. Każda operacja na koncie trafia do historii zmian. Samodzielnej rejestracji nie ma.
 - **Change ID:** account-creation
 - **PRD refs:** FR-001 (hasło tymczasowe), FR-024, FR-026 (lista), FR-030, FR-031 (zapis historii), Access Control, Business Logic „Zarządzanie kontami”
-- **Prerequisites:** S-01
+- **Prerequisites:** S-01 (wdrożony i zweryfikowany 2026-12-07; archiwizacja odłożona, więc formalnie `in-progress`)
 - **Parallel with:** S-02, S-03, S-04, S-05, S-06, S-07, S-08, S-09, S-11
 - **Blockers:** —
 - **Architektura:** Moduł kont w obecnym API, ten sam, który S-01 zakłada dla logowania: `Contracts/Users`, `Application/Users`, `Infrastructure/Identity`, `UsersController` pod `/api/users`, tabele w schemacie SQL `identity`. Nie osobne API (decyzja 2026-12-06, uzasadnienie w `tech-stack.md`, `accounts_module`). Telefon, numer lokalu, znacznik „wymagana zmiana hasła” i tabela historii zmian to addytywna migracja w schemacie `identity`.
 - **Unknowns:**
   - Jak ograniczyć dostęp przy wymaganej zmianie hasła: osobny claim w JWT i polityka, która wpuszcza tylko na zmianę hasła, czy krótkotrwały token o wąskim zakresie? — Owner: plan S-10. Block: no.
 - **Risk:** Konta startowe z S-01 wystarczają do testów przepływu, więc ten plaster nie blokuje north star. Musi jednak zdążyć przed wdrożeniem dla prawdziwych mieszkańców, bo to jedyna ścieżka zakładania kont i odzyskania dostępu bez usługi e-mail. Hasło tymczasowe nie może trafić do logów ani do historii zmian.
-- **Status:** proposed
+- **Status:** ready
 
 ### S-11: Podpowiedź AI dla zgłoszeń „Do oceny”
 
@@ -269,9 +269,9 @@ Foundations below assume these are present and do NOT re-scaffold them.
 
 | Roadmap ID | Issue | Change ID                   | Suggested issue title                                              | Ready for `/10x-plan` | Notes |
 | ---------- | ----- | --------------------------- | ------------------------------------------------------------------ | --------------------- | ----- |
-| F-01       | [#17](https://github.com/msdevpl/10xDevs4/issues/17) | sql-walking-skeleton        | Connect the API to SQL Server locally and Azure SQL with migrations | yes                   | Run `/10x-plan sql-walking-skeleton` |
-| S-01       | [#18](https://github.com/msdevpl/10xDevs4/issues/18) | resident-login              | Sign in to seeded accounts with role-specific landing page          | no                    | Czeka na F-01 |
-| S-02       | [#19](https://github.com/msdevpl/10xDevs4/issues/19) | submit-ticket-with-priority | Submit a ticket and see priority and target deadline               | no                    | Rozstrzygnij regułę „Do oceny” (PRD Otwarte pytanie 2); czeka na S-01 |
+| F-01       | [#17](https://github.com/msdevpl/10xDevs4/issues/17) | sql-walking-skeleton        | Connect the API to SQL Server locally and Azure SQL with migrations | —                     | Zarchiwizowany 2026-12-06 (`done`) |
+| S-01       | [#18](https://github.com/msdevpl/10xDevs4/issues/18) | resident-login              | Sign in to seeded accounts with role-specific landing page          | —                     | Wdrożony i zweryfikowany w produkcji; archiwizacja świadomie odłożona (`in-progress`) |
+| S-02       | [#19](https://github.com/msdevpl/10xDevs4/issues/19) | submit-ticket-with-priority | Submit a ticket and see priority and target deadline               | no                    | Rozstrzygnij regułę „Do oceny” ([#30](https://github.com/msdevpl/10xDevs4/issues/30)); S-01 wdrożony |
 | S-03       | [#20](https://github.com/msdevpl/10xDevs4/issues/20) | safety-card-on-submit       | Show safety cards on ticket confirmation                           | no                    | Czeka na S-02 |
 | S-04       | [#21](https://github.com/msdevpl/10xDevs4/issues/21) | community-ticket-list       | Browse community tickets without reporter identity                 | no                    | Czeka na S-02 |
 | S-05       | [#22](https://github.com/msdevpl/10xDevs4/issues/22) | manager-ticket-queue        | Manager ticket queue sorted by deadline urgency                    | no                    | Czeka na S-02 |
@@ -279,7 +279,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 | S-07       | [#24](https://github.com/msdevpl/10xDevs4/issues/24) | manager-status-change       | Manager changes ticket status, resident sees it                    | no                    | Czeka na S-04, S-05 |
 | S-08       | [#25](https://github.com/msdevpl/10xDevs4/issues/25) | priority-correction         | Manager corrects priority with audit trail                         | no                    | Czeka na S-05 |
 | S-09       | [#26](https://github.com/msdevpl/10xDevs4/issues/26) | assisted-ticket-entry       | Staff enters a ticket on behalf of a resident                      | no                    | Czeka na S-02 |
-| S-10       | [#27](https://github.com/msdevpl/10xDevs4/issues/27) | account-creation            | Account list, account creation with a temporary password, staff reset and "My account" | no                    | Czeka na S-01; zakres zmieniony 2026-12-06 (link e-mailem przeniesiony do S-13) |
+| S-10       | [#27](https://github.com/msdevpl/10xDevs4/issues/27) | account-creation            | Account list, account creation with a temporary password, staff reset and "My account" | yes                   | Run `/10x-plan account-creation`. S-01 wdrożony (archiwizacja odłożona), więc traktujemy go jako spełniony warunek wstępny |
 | S-11       | [#28](https://github.com/msdevpl/10xDevs4/issues/28) | ai-triage-suggestion        | AI triage suggestion for unclassified tickets                      | no                    | Czeka na S-08 i zasób Azure OpenAI (EU) |
 | S-12       | [#39](https://github.com/msdevpl/10xDevs4/issues/39) | account-lifecycle           | Edit, block, delete (anonymize) accounts, change roles, view account history | no                    | Czeka na S-10 i S-02 |
 | S-13       | [#40](https://github.com/msdevpl/10xDevs4/issues/40) | account-email-links         | E-mail invitation link and forgotten-password reset link           | no                    | Czeka na S-10 i konto e-mail z weryfikacją domeny (jak S-06) |

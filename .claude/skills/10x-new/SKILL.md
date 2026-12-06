@@ -6,6 +6,7 @@ allowed-tools:
   - Read
   - Glob
   - Write
+  - Edit
   - Bash
   - AskUserQuestion
 ---
@@ -104,6 +105,29 @@ archived_at: null
 
 See `reference/change-md.md` for the full schema reference (allowed status values, transitions, what is intentionally NOT in `change.md`).
 
+5. **Sync the roadmap**: run "## Roadmap status sync" below.
+
+## Roadmap status sync
+
+<!-- Local addition (project decision 2026-12-07): opening a change marks its roadmap item in-progress. Keep this section when updating the skill with `10x sync`. -->
+
+`context/foundation/roadmap.md` (produced by `/10x-roadmap`) indexes each Foundation/Slice by a stable **Change ID**. In this project, opening a change for a roadmap item means work on it has started, so `/10x-new` marks the matching item **`in-progress`** right away. As a consequence, `/10x-plan` no longer advances it to `planning` (its sync is forward-only and `in-progress` is further along), `/10x-implement` finds it already `in-progress`, and `/10x-archive` still closes it to `done`.
+
+Run it once, right after writing `change.md`. The lookup is **mandatory**; "best effort" scopes only the *edits* — a missing roadmap or a not-found target is skipped silently and never blocks, prompts, or aborts the run. Do not skip the check on the assumption there's no roadmap.
+
+1. `test -f context/foundation/roadmap.md`. If absent, skip this step silently.
+2. Read the file. Look for `<change-id>` used as a `Change ID`:
+   - in the `## At a glance` table — the row whose **Change ID** column cell equals `<change-id>` exactly;
+   - and in the `## Foundations` / `## Slices` bodies — the `### <ID>: …` block that contains a `- **Change ID:** <change-id>` line.
+
+   `<ID>` is that item's roadmap-local id (`F-NN` or `S-NN`). Match is exact-string only — a slice can spawn several changes, so a near-miss is intentionally *not* touched. **No match** → print `ℹ context/foundation/roadmap.md has no item with Change ID "<change-id>" — roadmap left untouched.` and stop here.
+3. **Match found** → read the item's current `- **Status:**`. If it is already `in-progress` or `done`, leave it untouched (**forward-only**: never regress a more-advanced status) and stop. If it is `blocked`, still flip it, but print `⚠ Roadmap item <ID> was blocked: <its Unknowns with Block: yes>. Opening the change marks it in-progress anyway — resolve the blocker before /10x-plan.` Otherwise apply both edits with the Edit tool — each independent and best effort; skip a sub-edit whose target isn't where the `/10x-roadmap` template puts it, and note the skip. Touch only the `Status` field:
+   1. **`## At a glance`** — set the matched row's **Status** cell to `in-progress`.
+   2. **Item body** — rewrite the item's `- **Status:**` line to `- **Status:** in-progress`.
+
+   Then bump the roadmap frontmatter `updated:` to `<today>` (skip if there is no frontmatter).
+4. `/10x-new` does not commit. Leave the flip in the working tree; it is committed with the change's first commit. In the creation summary, add one line: `roadmap.md: <ID> → in-progress` (or the no-match / already-advanced note).
+
 ## Next-step suggestion
 
 After successful creation, print a next-step prompt and copy the suggested command to clipboard.
@@ -124,6 +148,7 @@ Then display:
 
 ```
 ✓ Created context/changes/<change-id>/change.md (status: new)
+  roadmap.md: <ID> → in-progress   (or: no item with Change ID "<change-id>" / already <status>)
 
 Next step:
   → <NEXT_CMD>  (✓ copied to clipboard)
@@ -140,4 +165,5 @@ If no clipboard tool is available (`pbcopy`, `clip.exe`, `xclip`, `Set-Clipboard
 - Does not write `frame.md`, `research.md`, `plan.md`, or any other artifact — those come from their respective skills.
 - Does not write to any state-file sidecar; the `## Progress` section in `plan.md` is the single source of truth for execution state.
 - Does not enforce status transitions — `change.md` is record-only.
+- Does not touch the roadmap beyond the one `Status` flip in "## Roadmap status sync": no other fields, no other items, no GitHub issues or labels.
 - Does not create the `context/changes/` parent directory; if it's missing, the repo isn't bootstrapped for this structure and the user should resolve that first.
