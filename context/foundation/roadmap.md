@@ -42,7 +42,7 @@ Zgłoszenia usterek we wspólnocie spływają dziś telefonicznie: gubią się, 
 
 | ID    | Change ID                  | Outcome (user can …)                                                                 | Prerequisites | PRD refs                         | Status   |
 | ----- | -------------------------- | ------------------------------------------------------------------------------------ | ------------- | -------------------------------- | -------- |
-| F-01  | sql-walking-skeleton       | (foundation) API łączy się z bazą lokalnie i w Azure; migracje wdrażane przez pipeline | —             | NFR (dostęp do danych wyłącznie dla uprawnionych ról), Success Criteria — Guardrails (nieusuwalność danych), Success Criteria (przepływ 1–8 działa end-to-end) | in-progress |
+| F-01  | sql-walking-skeleton       | (foundation) API łączy się z bazą lokalnie i w Azure; migracje wdrażane przez pipeline | —             | NFR (dostęp do danych wyłącznie dla uprawnionych ról), Success Criteria — Guardrails (nieusuwalność danych), Success Criteria (przepływ 1–8 działa end-to-end) | done        |
 | S-01  | resident-login             | mieszkaniec/zarządca/administracja loguje się na konto startowe i widzi swój ekran   | F-01          | FR-002, NFR (ścieżka mieszkańca wykonalna na telefonie), NFR (dostęp tylko dla uprawnionych ról), Access Control | in-progress |
 | S-02  | submit-ticket-with-priority| mieszkaniec wysyła zgłoszenie i widzi potwierdzenie, P1–P4/„Do oceny” oraz termin   | S-01          | US-01, FR-003, FR-004, FR-005, NFR (potwierdzenie akcji natychmiast), NFR (telefon) | blocked  |
 | S-03  | safety-card-on-submit      | mieszkaniec widzi kartę bezpieczeństwa przy zgłoszeniu z atrybutem zagrożenia        | S-02          | US-01, FR-021 | proposed |
@@ -313,3 +313,5 @@ Foundations below assume these are present and do NOT re-scaffold them.
 ## Milestone History
 
 ## Done
+
+- **F-01: (foundation) API łączy się z bazą lokalnie (kontener SQL Server) i w Azure SQL, ma mechanizm migracji wdrażany przez istniejący pipeline i sprawdzenie bazy w `/health`; nie ma jeszcze żadnych tabel biznesowych.** — Archived 2026-12-06 → `context/archive/2026-12-06-sql-walking-skeleton/`. Lesson: —.
