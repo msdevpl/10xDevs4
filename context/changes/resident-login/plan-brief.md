@@ -25,6 +25,7 @@ W kodzie nie ma żadnego uwierzytelniania: `UseAuthorization()` działa bez sche
 | --- | --- | --- | --- |
 | Sposób logowania | E-mail + hasło; Google jako osobny plaster po ścieżce głównej | Google to ok. 1–2 wieczory i konfiguracja w Google Cloud na ścieżce krytycznej, a hasła i tak muszą zostać. | Plan (Ty) |
 | Architektura auth | Identity (`AddIdentityCore`) + JWT 15 min + rotowany refresh token z wykrywaniem ponownego użycia | Klient i API działają na różnych originach, bez cookies. | tech-stack.md |
+| Zarządzanie kontami | Moduł kont w obecnym API (nie osobne API), tabele w schemacie SQL `identity`; S-01 buduje logowanie, a pełne zarządzanie kontami (S-10, S-12, S-13) powstaje w tym samym module | Osobne API wymagałoby drugiego wystawcy tokenów, kopii danych zgłaszającego i drugiego wdrożenia, bez korzyści przy jednej wspólnocie. Schemat teraz, bo przeniesienie tabel po wdrożeniu nie byłoby addytywne. | Ty (2026-12-06) |
 | Konta startowe | Seeder z sekcji `SeedAccounts`: user-secrets lokalnie, sekrety Container Apps w produkcji; tworzy tylko brakujące konta, nie nadpisuje haseł | Jeden mechanizm dla dev, testów i produkcji, bez ręcznego dostępu do bazy. | Plan (Ty) |
 | Trwałość sesji | sessionStorage: do zamknięcia karty; refresh token ważny 12 h od wydania | Mniejsze ryzyko na współdzielonym urządzeniu. | Plan (Ty) |
 | Polityka haseł | Domyślna Identity: min. 6 znaków, wielka i mała litera, cyfra, znak specjalny; blokada 5 prób / 5 minut | Zero własnej konfiguracji. | Plan (Ty) |
@@ -60,17 +61,17 @@ Klient (Blazor WASM, Static Web Apps) wysyła `POST /api/auth/login` i dostaje a
 | Faza | Co dostarcza | Główne ryzyko |
 | --- | --- | --- |
 | 1. Usunięcie demo Weather | Czysty kod bez demo i SignalR | Przeoczona referencja w dokumentacji |
-| 2. Konta i migracja | Tabele Identity, role, refresh tokeny, seeder z testami | Role w migracji bez stałego `ConcurrencyStamp` psują check CI |
+| 2. Konta i migracja | Tabele Identity, role, refresh tokeny, seeder z testami; poprawka: schemat `identity` i przegenerowana migracja | Role w migracji bez stałego `ConcurrencyStamp` psują check CI; lokalna baza ze starą migracją wymaga cofnięcia do `InitialCreate` |
 | 3. API uwierzytelniania | Login, refresh, logout, `/api/me`, domyślna polityka, testy | Złe mapowanie claimów: role „niewidoczne” dla `[Authorize]` |
 | 4. Klient MudBlazor | Logowanie, sesja, ciche odświeżanie, ekrany ról | Równoległe odświeżenia unieważniają rodzinę tokenów |
 | 5. Wdrożenie produkcyjne | Sekrety, runbook, test na telefonie | Merge przed ustawieniem klucza JWT: deploy czerwony i rollback |
 
 **Warunki wstępne:** F-01 gotowe (baza, migracje w `deploy.yml`). Na fazę 5: Twoja zgoda na sekrety Container Apps i lista kont startowych (e-maile, nazwy, role).
-**Szacowany nakład:** ok. 4–5 wieczorów (faza 1: 0,5; faza 2: 1; faza 3: 1–1,5; faza 4: 1,5; faza 5: 0,5).
+**Szacowany nakład:** ok. 4,5–5,5 wieczoru (faza 1: 0,5; faza 2: 1 + 0,5 na schemat `identity`; faza 3: 1–1,5; faza 4: 1,5; faza 5: 0,5).
 
 ## Otwarte ryzyka i założenia
 
-- **Brak resetu hasła do czasu S-10.** Seeder nie nadpisuje haseł, a ręcznych zmian w bazie nie robimy. S-10 obejmuje reset hasła przez administrację i link e-mailem ważny 10 minut (decyzja z 2026-12-06).
+- **Brak resetu hasła do czasu S-10.** Seeder nie nadpisuje haseł, a ręcznych zmian w bazie nie robimy. S-10 obejmuje reset hasła przez administrację (hasło tymczasowe), a S-13 link e-mailem ważny 10 minut (decyzje z 2026-12-06).
 - **Domyślna polityka haseł** (wielkie litery i znaki specjalne) może być trudna dla starszych mieszkańców. Konfiguracja da się zmienić bez migracji.
 - **Ujawnianie istnienia konta.** Komunikat o blokadzie zdradza, że konto o danym e-mailu istnieje. Przy jednej wspólnocie akceptujemy to ryzyko.
 - **Hasła startowe w sekretach Container Apps.** Leżą tam, dopóki ich nie usuniesz; runbook zaleci usunięcie po utworzeniu kont.

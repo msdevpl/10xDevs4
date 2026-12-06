@@ -26,7 +26,7 @@ milestone_status: open           # open | done
 - **Intent:** Mieszkaniec zgłasza usterkę i od razu widzi potwierdzenie, priorytet P1–P4 (lub „Do oceny”) i termin docelowy, a zarządca obsługuje zgłoszenie z listy posortowanej według pilności terminu. Wszystkie wymagania konieczne (must-have) z PRD są dostępne w publicznie wdrożonej aplikacji.
 - **Source materials:** `context/foundation/prd.md` (v1)
 - **Done when:** every F-NN and S-NN below is `done`.
-- **Scope anchors:** FR-001, FR-002, FR-003, FR-004, FR-005, FR-007, FR-009, FR-010, FR-013, FR-014, FR-015, FR-021, FR-023, FR-024, FR-025 (konieczne) + FR-022 (nice-to-have, w MVP po ścieżce głównej); US-01; Success Criteria „Przepływ MVP 1–8”.
+- **Scope anchors:** FR-001, FR-002, FR-003, FR-004, FR-005, FR-007, FR-009, FR-010, FR-013, FR-014, FR-015, FR-021, FR-023, FR-024, FR-025, FR-026, FR-027, FR-028, FR-029, FR-030, FR-031 (konieczne) + FR-022 (nice-to-have, w MVP po ścieżce głównej); US-01; Success Criteria „Przepływ MVP 1–8”.
 
 ## Vision recap
 
@@ -52,8 +52,10 @@ Zgłoszenia usterek we wspólnocie spływają dziś telefonicznie: gubią się, 
 | S-07  | manager-status-change      | zarządca zmienia status zgłoszenia, a mieszkaniec widzi nowy status                  | S-04, S-05    | US-01, FR-010, Success Criteria — Guardrails (nic nie zmienia stanu bez śladu) | proposed |
 | S-08  | priority-correction        | zarządca koryguje priorytet lub ocenia „Do oceny”, ze śladem kto/kiedy/z czego na co | S-05          | FR-014, Success Criteria — Guardrails (przewidywalność SLA, nic bez śladu) | proposed |
 | S-09  | assisted-ticket-entry      | pracownik administracji wprowadza zgłoszenie w imieniu mieszkańca                     | S-02          | FR-013 | proposed |
-| S-10  | account-creation           | zarządca lub pracownik administracji zakłada konto mieszkańca i resetuje hasło; użytkownik resetuje hasło linkiem z e-maila | S-01          | FR-001, FR-024, FR-025, Access Control | proposed |
+| S-10  | account-creation           | administracja przegląda konta, zakłada konto z hasłem tymczasowym i resetuje hasło; użytkownik zmienia hasło w „Moje konto” | S-01          | FR-001 (hasło tymczasowe), FR-024, FR-026 (lista), FR-030, FR-031 (zapis), Access Control | proposed |
 | S-11  | ai-triage-suggestion       | zarządca prosi o podpowiedź AI dla „Do oceny” i stosuje ją jednym kliknięciem         | S-08          | FR-022, NFR (niedostępność AI nie blokuje innych funkcji; postęp przy ~2 s) | proposed |
+| S-12  | account-lifecycle          | administracja edytuje, blokuje, odblokowuje i usuwa (anonimizuje) konto; zarządca zmienia rolę i widzi historię zmian | S-10, S-02    | FR-026 (edycja), FR-027, FR-028, FR-029, FR-031 (podgląd), Access Control | proposed |
+| S-13  | account-email-links        | nowy użytkownik ustawia pierwsze hasło z linku w e-mailu; użytkownik resetuje zapomniane hasło linkiem | S-10          | FR-001 (link), FR-025 | proposed |
 
 ## Streams
 
@@ -64,7 +66,7 @@ Navigation aid — groups items that share a Prerequisites chain. Canonical orde
 | A      | Ścieżka mieszkańca      | `F-01` → `S-01` → `S-02` → `S-03` → `S-04` → `S-07` | Kroki 1–6 i 8 przepływu MVP; przy celu „szybkość” to ścieżka krytyczna. `S-07` dołącza też do B przy `S-05`. |
 | B      | Obsługa zarządcy        | `S-05` → `S-08` → `S-11`                         | Dołącza do A przy `S-02`; `S-11` (AI) celowo na końcu, po ścieżce głównej (FR-022).         |
 | C      | Alert P1                | `S-06`                                           | Dołącza do A przy `S-02`; czeka na konto SendGrid i weryfikację domeny nadawcy.            |
-| D      | Kanał administracji     | `S-10`, `S-09`                                   | Niezależne od siebie: `S-10` dołącza do A przy `S-01`, `S-09` przy `S-02`. Dobre do równoległych przebiegów agentów. |
+| D      | Kanał administracji     | `S-10` → `S-12`, `S-10` → `S-13`, `S-09`         | `S-10` dołącza do A przy `S-01`, `S-09` i `S-12` przy `S-02`. `S-12` i `S-13` są od siebie niezależne. Dobre do równoległych przebiegów agentów. |
 
 ## Baseline
 
@@ -115,7 +117,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Change ID:** submit-ticket-with-priority
 - **PRD refs:** US-01, FR-003, FR-004, FR-005, NFR (potwierdzenie akcji natychmiast), NFR (telefon)
 - **Prerequisites:** S-01
-- **Parallel with:** S-10
+- **Parallel with:** S-10, S-13
 - **Blockers:** —
 - **Unknowns:**
   - Kiedy zgłoszenie dostaje „Do oceny”, skoro każda kategoria ma domyślny priorytet (kategoria obowiązkowa czy kategoria „Inne” bez priorytetu)? Reguła „wyższy wygrywa” przy obecnym brzmieniu nigdy nie da „Do oceny”, a to kryterium akceptacji US-01. — Owner: user. Block: yes.
@@ -129,7 +131,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Change ID:** safety-card-on-submit
 - **PRD refs:** US-01, FR-021
 - **Prerequisites:** S-02
-- **Parallel with:** S-04, S-05, S-06, S-09, S-10
+- **Parallel with:** S-04, S-05, S-06, S-09, S-10, S-12, S-13
 - **Blockers:** —
 - **Unknowns:**
   - Które atrybuty dostają kartę, jaka jest treść każdej karty i kto ją zatwierdza? Do testów wystarczy tekst roboczy, prawdziwa treść jest potrzebna przed wdrożeniem. — Owner: user. Block: no.
@@ -142,7 +144,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Change ID:** community-ticket-list
 - **PRD refs:** US-01, FR-007, FR-015, NFR (telefon), NFR (dostęp tylko dla uprawnionych ról)
 - **Prerequisites:** S-02
-- **Parallel with:** S-03, S-05, S-06, S-09, S-10
+- **Parallel with:** S-03, S-05, S-06, S-09, S-10, S-12, S-13
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Pierwszy odczyt danych przez inną osobę niż autor, więc tu sprawdza się prywatność zgłaszającego (guardrail). Jeśli dane wyciekną do listy, zawodzi obietnica z FR-015.
@@ -154,7 +156,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Change ID:** manager-ticket-queue
 - **PRD refs:** US-01, FR-009, FR-015
 - **Prerequisites:** S-02
-- **Parallel with:** S-03, S-04, S-06, S-09, S-10
+- **Parallel with:** S-03, S-04, S-06, S-09, S-10, S-12, S-13
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Główna persona dostaje tu swój ekran pracy. Sortowanie niesie regułę terminu w codziennej obsłudze, a widok jest na komputer (NFR), więc nie trzeba go dopasowywać do telefonu.
@@ -166,7 +168,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Change ID:** p1-email-alert
 - **PRD refs:** FR-023, NFR (alert P1 w ciągu ok. 1 minuty; niedostępność e-maila nie blokuje zgłoszeń)
 - **Prerequisites:** S-02
-- **Parallel with:** S-03, S-04, S-05, S-07, S-08, S-09, S-10, S-11
+- **Parallel with:** S-03, S-04, S-05, S-07, S-08, S-09, S-10, S-11, S-12, S-13
 - **Blockers:** Konto usługi e-mail i zweryfikowana domena nadawcy (SPF/DKIM) — poza repo, wymaga działania użytkownika.
 - **Unknowns:**
   - Adres(y) odbiorcy alertu dla produkcji. — Owner: user. Block: no.
@@ -179,7 +181,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Change ID:** manager-status-change
 - **PRD refs:** US-01, FR-010, Success Criteria — Guardrails (nic nie zmienia stanu bez śladu)
 - **Prerequisites:** S-04, S-05
-- **Parallel with:** S-03, S-06, S-08, S-09, S-10, S-11
+- **Parallel with:** S-03, S-06, S-08, S-09, S-10, S-11, S-12, S-13
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Domyka krok 8 i całe kryterium sukcesu. Zależy od obu list, bo efekt musi być widoczny po obu stronach.
@@ -191,7 +193,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Change ID:** priority-correction
 - **PRD refs:** FR-014, Success Criteria — Guardrails (przewidywalność SLA, nic bez śladu)
 - **Prerequisites:** S-05
-- **Parallel with:** S-03, S-04, S-06, S-07, S-09, S-10
+- **Parallel with:** S-03, S-04, S-06, S-07, S-09, S-10, S-12, S-13
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** To ludzka naprawa błędnej klasyfikacji, bez której automat podważa zaufanie. Stanowi też podstawę S-11, bo zastosowanie podpowiedzi AI to zwykła korekta.
@@ -203,23 +205,24 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Change ID:** assisted-ticket-entry
 - **PRD refs:** FR-013
 - **Prerequisites:** S-02
-- **Parallel with:** S-03, S-04, S-05, S-06, S-07, S-08, S-10, S-11
+- **Parallel with:** S-03, S-04, S-05, S-06, S-07, S-08, S-10, S-11, S-12, S-13
 - **Blockers:** —
 - **Unknowns:** —
 - **Risk:** Zamyka obawę o adopcję wśród osób, które nie będą się logować. Korzysta z tej samej reguły co S-02, więc ryzyko jest głównie w uprawnieniach roli.
 - **Status:** proposed
 
-### S-10: Zakładanie kont mieszkańców i reset hasła
+### S-10: Lista kont, zakładanie kont z hasłem tymczasowym i „Moje konto”
 
-- **Outcome:** Zarządca lub pracownik administracji zakłada konto mieszkańca w aplikacji, a mieszkaniec może się na nie zalogować. Samodzielnej rejestracji nie ma. Administracja może zresetować hasło dowolnego mieszkańca. Użytkownik, który zapomniał hasła, podaje swój e-mail i dostaje unikatowy link do ustawienia nowego hasła, ważny 10 minut i jednorazowy.
+- **Outcome:** Zarządca lub pracownik administracji przegląda listę kont (wyszukiwanie, filtr roli i stanu), zakłada konto (pracownik administracji — tylko mieszkańca) z imieniem i nazwiskiem, e-mailem, rolą oraz opcjonalnym telefonem i numerem lokalu, i dostaje jednorazowo pokazane hasło tymczasowe. Mieszkaniec loguje się nim i musi ustawić własne hasło, zanim zobaczy cokolwiek innego. Administracja resetuje hasło konta tym samym mechanizmem, a reset kończy sesje konta. Każdy użytkownik w „Moje konto” widzi swoje dane, zmienia hasło (podając obecne), imię i nazwisko oraz telefon. Każda operacja na koncie trafia do historii zmian. Samodzielnej rejestracji nie ma.
 - **Change ID:** account-creation
-- **PRD refs:** FR-001, FR-024, FR-025, Access Control
+- **PRD refs:** FR-001 (hasło tymczasowe), FR-024, FR-026 (lista), FR-030, FR-031 (zapis historii), Access Control, Business Logic „Zarządzanie kontami”
 - **Prerequisites:** S-01
 - **Parallel with:** S-02, S-03, S-04, S-05, S-06, S-07, S-08, S-09, S-11
-- **Blockers:** Link resetu wymaga konta usługi e-mail ze zweryfikowaną domeną nadawcy, tak samo jak S-06. Zakładanie kont i reset przez administrację tego nie potrzebują.
+- **Blockers:** —
+- **Architektura:** Moduł kont w obecnym API, ten sam, który S-01 zakłada dla logowania: `Contracts/Users`, `Application/Users`, `Infrastructure/Identity`, `UsersController` pod `/api/users`, tabele w schemacie SQL `identity`. Nie osobne API (decyzja 2026-12-06, uzasadnienie w `tech-stack.md`, `accounts_module`). Telefon, numer lokalu, znacznik „wymagana zmiana hasła” i tabela historii zmian to addytywna migracja w schemacie `identity`.
 - **Unknowns:**
-  - Link resetu wymaga trwałych kluczy Data Protection (np. w bazie), inaczej restart kontenera unieważnia wysłane linki. S-01 świadomie ich nie utrwala. — Owner: plan S-10. Block: no.
-- **Risk:** Konta startowe z S-01 wystarczają do testów przepływu, więc ten plaster nie blokuje north star. Musi jednak zdążyć przed wdrożeniem dla prawdziwych mieszkańców, bo do tego czasu zapomniane hasło nie ma w produkcji ścieżki naprawy. Formularz „nie pamiętam hasła” musi odpowiadać tak samo dla istniejącego i nieistniejącego e-maila, żeby nie ujawniać, kto ma konto.
+  - Jak ograniczyć dostęp przy wymaganej zmianie hasła: osobny claim w JWT i polityka, która wpuszcza tylko na zmianę hasła, czy krótkotrwały token o wąskim zakresie? — Owner: plan S-10. Block: no.
+- **Risk:** Konta startowe z S-01 wystarczają do testów przepływu, więc ten plaster nie blokuje north star. Musi jednak zdążyć przed wdrożeniem dla prawdziwych mieszkańców, bo to jedyna ścieżka zakładania kont i odzyskania dostępu bez usługi e-mail. Hasło tymczasowe nie może trafić do logów ani do historii zmian.
 - **Status:** proposed
 
 ### S-11: Podpowiedź AI dla zgłoszeń „Do oceny”
@@ -228,10 +231,38 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Change ID:** ai-triage-suggestion
 - **PRD refs:** FR-022, NFR (niedostępność AI nie blokuje innych funkcji; postęp przy ~2 s)
 - **Prerequisites:** S-08
-- **Parallel with:** S-03, S-04, S-06, S-07, S-09, S-10
+- **Parallel with:** S-03, S-04, S-06, S-07, S-09, S-10, S-12, S-13
 - **Blockers:** Zasób Azure OpenAI w regionie UE nie jest jeszcze utworzony; to zmiana w Azure, która wymaga Twojej zgody.
 - **Unknowns:** —
 - **Risk:** Funkcja nice-to-have, w MVP dopiero po ścieżce głównej (PRD). Przy ryzyku „czas” jest pierwsza do przesunięcia, jeśli termin się zbliża.
+- **Status:** proposed
+
+### S-12: Edycja, blokada, usuwanie kont, zmiana roli i historia zmian
+
+- **Outcome:** Administracja edytuje dane konta (imię i nazwisko, e-mail, telefon, numer lokalu), blokuje i odblokowuje konto oraz usuwa je po potwierdzeniu: konto bez zgłoszeń znika, konto ze zgłoszeniami jest anonimizowane, a jego zgłoszenia pokazują „Konto usunięte”. Zarządca zmienia rolę konta i ogląda jego historię zmian. Blokada, usunięcie i zmiana roli działają natychmiast: najbliższe żądanie tego użytkownika jest odrzucane. Nikt nie zablokuje, nie usunie ani nie zmieni roli własnego konta ani ostatniego aktywnego zarządcy.
+- **Change ID:** account-lifecycle
+- **PRD refs:** FR-026 (edycja), FR-027, FR-028, FR-029, FR-031 (podgląd), Access Control, Business Logic „Zarządzanie kontami”, Success Criteria — Guardrails (nieusuwalność danych)
+- **Prerequisites:** S-10, S-02 (usuwanie musi wiedzieć, czy konto ma zgłoszenia; tabela zgłoszeń powstaje w S-02)
+- **Parallel with:** S-03, S-04, S-05, S-06, S-07, S-08, S-09, S-11, S-13
+- **Blockers:** —
+- **Unknowns:**
+  - Jak egzekwować natychmiastowość przy JWT ważnym 15 minut: sprawdzenie stanu konta (np. `SecurityStamp`) przy każdym żądaniu w `OnTokenValidated`, z krótkim cache, czy inny mechanizm? — Owner: plan S-12. Block: no.
+  - Jak moduł kont pyta moduł zgłoszeń, czy konto ma zgłoszenia, bez łamania granicy modułów (interfejs w Application, klucz obcy z `ON DELETE NO ACTION` jako siatka bezpieczeństwa)? — Owner: plan S-12. Block: no.
+- **Risk:** Zakres MVP rośnie o ten plaster i S-13 przy terminie 2027-01-10. Anonimizacja jest nieodwracalna, więc test „usunięcie konta ze zgłoszeniami zostawia zgłoszenia i nie zostawia danych osobowych” jest obowiązkowy. Błąd w regule „ostatni aktywny zarządca” może zamknąć wszystkim dostęp do zarządzania, a ręcznych zmian w bazie nie robimy.
+- **Status:** proposed
+
+### S-13: Linki e-mailowe: zaproszenie i reset zapomnianego hasła
+
+- **Outcome:** Przy zakładaniu konta administracja może zamiast hasła tymczasowego wysłać link, z którego nowy użytkownik ustawia pierwsze hasło (ważny 72 godziny, jednorazowy, ponowne wysłanie unieważnia poprzedni). Konto czekające na aktywację jest tak oznaczone na liście. Użytkownik, który zapomniał hasła, podaje e-mail i dostaje link do ustawienia nowego hasła, ważny 10 minut i jednorazowy; odpowiedź jest taka sama dla istniejącego i nieistniejącego adresu.
+- **Change ID:** account-email-links
+- **PRD refs:** FR-001 (link), FR-025, Non-Goals (wyjątki od zasady „brak powiadomień wychodzących”)
+- **Prerequisites:** S-10
+- **Parallel with:** S-02, S-03, S-04, S-05, S-06, S-07, S-08, S-09, S-11, S-12
+- **Blockers:** Konto usługi e-mail ze zweryfikowaną domeną nadawcy, tak samo jak S-06.
+- **Unknowns:**
+  - Linki wymagają trwałych kluczy Data Protection (np. w bazie), inaczej restart kontenera unieważnia wysłane linki. S-01 świadomie ich nie utrwala. — Owner: plan S-13. Block: no.
+  - Wspólny nadawca e-maili z S-06 (`IEmailSender`): który plaster go buduje, zależy od kolejności realizacji. — Owner: plan S-06/S-13. Block: no.
+- **Risk:** Bez tego plastra aplikacja działa (hasło tymczasowe z S-10), więc można go przesunąć na koniec bez blokowania wdrożenia. Formularz „nie pamiętam hasła” nie może ujawniać, kto ma konto.
 - **Status:** proposed
 
 ## Backlog Handoff
@@ -248,8 +279,10 @@ Foundations below assume these are present and do NOT re-scaffold them.
 | S-07       | [#24](https://github.com/msdevpl/10xDevs4/issues/24) | manager-status-change       | Manager changes ticket status, resident sees it                    | no                    | Czeka na S-04, S-05 |
 | S-08       | [#25](https://github.com/msdevpl/10xDevs4/issues/25) | priority-correction         | Manager corrects priority with audit trail                         | no                    | Czeka na S-05 |
 | S-09       | [#26](https://github.com/msdevpl/10xDevs4/issues/26) | assisted-ticket-entry       | Staff enters a ticket on behalf of a resident                      | no                    | Czeka na S-02 |
-| S-10       | [#27](https://github.com/msdevpl/10xDevs4/issues/27) | account-creation            | Staff creates resident accounts; password reset by staff and by e-mail link | no                    | Czeka na S-01; reset e-mailem czeka na konto e-mail (jak S-06) |
+| S-10       | [#27](https://github.com/msdevpl/10xDevs4/issues/27) | account-creation            | Account list, account creation with a temporary password, staff reset and "My account" | no                    | Czeka na S-01; zakres zmieniony 2026-12-06 (link e-mailem przeniesiony do S-13) |
 | S-11       | [#28](https://github.com/msdevpl/10xDevs4/issues/28) | ai-triage-suggestion        | AI triage suggestion for unclassified tickets                      | no                    | Czeka na S-08 i zasób Azure OpenAI (EU) |
+| S-12       | [#39](https://github.com/msdevpl/10xDevs4/issues/39) | account-lifecycle           | Edit, block, delete (anonymize) accounts, change roles, view account history | no                    | Czeka na S-10 i S-02 |
+| S-13       | [#40](https://github.com/msdevpl/10xDevs4/issues/40) | account-email-links         | E-mail invitation link and forgotten-password reset link           | no                    | Czeka na S-10 i konto e-mail z weryfikacją domeny (jak S-06) |
 
 ## Open Roadmap Questions
 
@@ -258,7 +291,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 3. **Wartości startowe** — kategorie z domyślnymi priorytetami, katalog słów kluczowych, czasy reakcji P1–P4, termin oceny „Do oceny”. — Owner: user. Block: wdrożenie dla mieszkańców (nie planowanie S-02). — Issue: [#31](https://github.com/msdevpl/10xDevs4/issues/31)
 4. **Zakres anonimizacji (FR-016, poza MVP)** — kto wywołuje anonimizację i co po niej zostaje. — Owner: user. Block: — (po MVP). — Issue: [#32](https://github.com/msdevpl/10xDevs4/issues/32)
 5. **Treść kart bezpieczeństwa (FR-021)** — które atrybuty, jaka treść, kto zatwierdza. — Owner: user. Block: wdrożenie dla mieszkańców (nie planowanie S-03). — Issue: [#33](https://github.com/msdevpl/10xDevs4/issues/33)
-6. **Zgody na zmiany w Azure** — tożsamość/role dla dostępu API do Azure SQL (F-01), zasób Azure OpenAI w UE (S-11) i konto usługi e-mail (S-06) wymagają Twojej decyzji przed wdrożeniem tych plastrów. — Owner: user. Block: F-01 (wdrożenie), S-06, S-11. — Issue: [#34](https://github.com/msdevpl/10xDevs4/issues/34)
+6. **Zgody na zmiany w Azure** — tożsamość/role dla dostępu API do Azure SQL (F-01), zasób Azure OpenAI w UE (S-11) i konto usługi e-mail (S-06, S-13) wymagają Twojej decyzji przed wdrożeniem tych plastrów. — Owner: user. Block: F-01 (wdrożenie), S-06, S-11, S-13. — Issue: [#34](https://github.com/msdevpl/10xDevs4/issues/34)
 
 ## Parked
 

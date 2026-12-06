@@ -2,7 +2,7 @@
 
 ## Overview
 
-Residents, administration staff and the manager sign in with e-mail and password (also on a phone) to accounts prepared at deployment, and each sees their role's screen in a new MudBlazor layout that replaces the Bootstrap template. The backend is ASP.NET Core Identity + a self-issued JWT (~15 min, role claim) + a rotating refresh token stored in the database, as decided in `context/foundation/tech-stack.md`. The whole Weather demo (API, SignalR hub, contracts, page, tests) is removed along the way. Roadmap: S-01, GitHub issue #18. PRD: FR-002, NFR (phone, access only for authorized roles), Access Control.
+Residents, administration staff and the manager sign in with e-mail and password (also on a phone) to accounts prepared at deployment, and each sees their role's screen in a new MudBlazor layout that replaces the Bootstrap template. The backend is ASP.NET Core Identity + a self-issued JWT (~15 min, role claim) + a rotating refresh token stored in the database, as decided in `context/foundation/tech-stack.md`. The whole Weather demo (API, SignalR hub, contracts, page, tests) is removed along the way. Everything about accounts forms one **accounts module** inside the existing API (decision 2026-12-06: a module, not a separate API), with its tables in their own SQL schema `identity`. S-01 builds the module's sign-in half; S-10 adds account management to the same module. Roadmap: S-01, GitHub issue #18. PRD: FR-002, NFR (phone, access only for authorized roles), Access Control.
 
 ## Current State Analysis
 
@@ -37,7 +37,7 @@ Residents, administration staff and the manager sign in with e-mail and password
 
 - **Google sign-in.** Deferred to its own slice after the main path (decided during planning). S-01 only keeps the door open: accounts are identified by e-mail, and token issuing lives in one service (`ITokenService`) that a future `/api/auth/google` will reuse. The new slice must be added to the roadmap via `/10x-roadmap`.
 - Creating accounts in the app (FR-001): S-10. No self-registration.
-- Password change or reset. S-10 (`account-creation`) owns reset by staff and a single-use e-mail link valid 10 minutes. Without it, S-01 has no need to persist Data Protection keys or register token providers (`AddDefaultTokenProviders`); S-10 adds both.
+- Password change or reset. S-10 (`account-creation`) owns reset by staff (temporary password) and the password change in "My account"; S-13 (`account-email-links`) owns the single-use e-mail links (reset valid 10 minutes, invitation 72 hours). Without them, S-01 has no need to persist Data Protection keys or register token providers (`AddDefaultTokenProviders`); S-10 and S-13 add them when they need them.
 - "Remember me" and sessions longer than the tab's lifetime.
 - A community model (`CommunityId` on the account). The MVP has one community, and the column can be added additively in S-02.
 - Real features on the role screens. They stay empty states for S-02, S-05 and S-10 to fill.
@@ -57,6 +57,19 @@ Layering follows CLAUDE.md:
 
 No MediatR and no generic repository.
 
+**Accounts module (decision 2026-12-06).** Account management (sign-in now; list, creation with a temporary password, staff reset and "My account" in S-10; editing, blocking, deleting with anonymization, role changes and account history in S-12; e-mail invitation and reset links in S-13) is one module of the existing API, not a separate service. A separate API was rejected: it would need a second token issuer and key sharing (or RS256 + JWKS), copies or cross-service calls for reporter data (FR-013, FR-015), distributed deletes, a second Container App and pipeline job, all with no benefit for one community and one developer before 2027-01-10. The module consists of:
+- `Contracts/Auth/*` (S-01) and `Contracts/Users/*` (S-10, S-12, S-13);
+- `Application/Auth/*` (S-01) and `Application/Users/*` (S-10, S-12, S-13);
+- `Infrastructure/Identity/*` (`AppUser`, `RefreshToken`, seeder, services, and the account management of S-10, S-12 and S-13);
+- `Api/Controllers/AuthController` (`/api/auth/*`, `/api/me`) and, from S-10 on, `UsersController` (`/api/users/*`);
+- the SQL schema `identity` for all Identity tables and `RefreshTokens`.
+
+Boundary rules for every later slice:
+- Only `Infrastructure/Identity` touches `UserManager`, `SignInManager`, `AppUser`, `RefreshToken` and the `identity` tables. Other modules (tickets from S-02 on) store a user as a plain `Guid` (e.g. `ReporterId`) and never navigate to `AppUser`.
+- Other modules that need user data (the reporter's name and contact for staff, FR-013/FR-015) get it through an Application interface owned by the accounts module (e.g. `IUserDirectory`, added by the first slice that needs it), never by joining Identity tables in their own queries.
+- A foreign key from another module's table to `identity.AspNetUsers` is allowed for integrity, but with `ON DELETE NO ACTION` (no cascade across modules).
+- There is still one `AppDbContext` and one migration history; the module boundary is a schema and a folder boundary, not a second database.
+
 ## Critical Implementation Details
 
 - **`AddIdentityCore`, not `AddIdentity`.** `AddIdentity` registers cookie schemes and overrides the default scheme, which clashes with JwtBearer. Use `AddIdentityCore<AppUser>().AddRoles<IdentityRole<Guid>>().AddEntityFrameworkStores<AppDbContext>().AddSignInManager()`. Sign-in goes through `SignInManager.CheckPasswordSignInAsync(user, password, lockoutOnFailure: true)`, which needs no cookies.
@@ -65,6 +78,7 @@ No MediatR and no generic repository.
 - **The seeder doesn't block startup.** The hosted service seeds in the background (`BackgroundService`) and catches and logs exceptions. With an empty `SeedAccounts` it never connects to the database. Otherwise the `/health` tests with an unreachable database would wait on EF retries (~60 s), and in production an unreachable database would cause a crash loop instead of a 503 from `/health`.
 - **Production order: secrets before the merge.** `JwtOptions` uses `ValidateOnStart`. If the new image goes live without `Jwt__SigningKey`, the revision won't start, the smoke test fails, and `deploy.yml` rolls the image back. The (additive) migration stays in the database, which is safe, but the deploy is red. Set the secrets and environment variables on the running app before the merge; the old code ignores them.
 - **Shared session state in the client must be a singleton.** `IHttpClientFactory` creates a `DelegatingHandler` in its own DI scope, so a scoped session service would be a different instance in the handler than in the `AuthenticationStateProvider`. WASM has one user anyway, and `IJSRuntime` is a singleton.
+- **Identity tables live in schema `identity`.** Set the schema per entity with `ToTable(<name>, IdentitySchema.Name)` after `base.OnModelCreating`, for all seven Identity entities (`AppUser`, `IdentityRole<Guid>`, `IdentityUserRole<Guid>`, `IdentityUserClaim<Guid>`, `IdentityUserLogin<Guid>`, `IdentityRoleClaim<Guid>`, `IdentityUserToken<Guid>`) and for `RefreshToken`. Don't use `HasDefaultSchema`: it would also move every later ticket table and `__EFMigrationsHistory`. The schema must be in place before the migration first reaches production: moving tables between schemas later is not additive, because a rolled-back image would query `dbo.AspNetUsers`.
 - **One refresh at a time.** Parallel requests that get a 401 must not each send the same refresh token. Reusing a rotated token counts as token reuse, which revokes the whole family and signs the user out. Serialize refreshing in the client (`SemaphoreSlim`), and let requests waiting on an in-flight refresh use its result.
 
 ## Phase 1: Remove the Weather demo
@@ -188,6 +202,21 @@ Adds the Identity account model with three roles, the refresh-token table, an ad
   - `LockoutOptions`: 5 attempts, 5 minutes, `AllowedForNewUsers = true`;
   - `User.RequireUniqueEmail = true`.
 
+#### 6. Amendment (2026-12-06): `identity` schema
+
+**File**: `src/ZgloszeniaWspolnoty.Infrastructure/Identity/IdentitySchema.cs`, `src/ZgloszeniaWspolnoty.Infrastructure/Persistence/AppDbContext.cs` or `src/ZgloszeniaWspolnoty.Infrastructure/Persistence/Configurations/*`, `src/ZgloszeniaWspolnoty.Infrastructure/Persistence/Migrations/<timestamp>_AddIdentityAndRefreshTokens.cs` (+ Designer, snapshot), `README.md`
+
+**Intent**: Put the accounts module's tables in their own schema (see "Accounts module" in Implementation Approach), while `AddIdentityAndRefreshTokens` has not left the feature branch (commit 88f424f, not on `main`, never applied to Azure SQL). The migration is regenerated under the same name instead of adding a second one that moves tables.
+
+**Contract**:
+- `public static class IdentitySchema { public const string Name = "identity"; }` in `Infrastructure/Identity`.
+- All Identity tables and `RefreshTokens` are mapped to `identity.<same table name>` (see Critical Implementation Details). Table, column and index names don't change.
+- Regeneration: locally `dotnet ef database update InitialCreate`, then `dotnet ef migrations remove`, then `dotnet ef migrations add AddIdentityAndRefreshTokens` (CLAUDE.md commands). The new migration starts with `EnsureSchema("identity")`, and every `CreateTable`/`CreateIndex`/`InsertData` carries `schema: "identity"`.
+- The migration is still additive against `main`: `EnsureSchema`, `CreateTable`, `CreateIndex`, `InsertData` only. `__EFMigrationsHistory` stays in `dbo`.
+- Permissions don't change: the CI identity's `db_ddladmin` covers `CREATE SCHEMA`, and the API identity's `db_datareader`/`db_datawriter` are database-wide, so they cover the new schema.
+- README: a developer who applied the old migration locally reverts it first (`dotnet ef database update InitialCreate`), or recreates the local database.
+- `AccountSeederTests` and the rest of the suite pass unchanged (Testcontainers starts from an empty database).
+
 #### 5. Seeder tests and local setup
 
 **File**: `tests/ZgloszeniaWspolnoty.Api.IntegrationTests/AccountSeederTests.cs`, `tests/ZgloszeniaWspolnoty.Api.IntegrationTests/ApiFactory.cs`, `README.md`
@@ -220,6 +249,7 @@ Adds the Identity account model with three roles, the refresh-token table, an ad
 
 - Migration review: only table and index creation plus the role inserts, with no drops or changes to existing objects
 - Locally, after starting the API with accounts in user-secrets, the seeder logs show three accounts created, and a second start shows them skipped
+- After the schema amendment: the regenerated migration creates schema `identity` and puts every Identity table and `RefreshTokens` in it; nothing is created in `dbo` except the existing `__EFMigrationsHistory`
 
 **Implementation Note**: After completing this phase and all automated verification passes, pause here for manual confirmation from the human that the manual testing was successful before proceeding to the next phase.
 
@@ -266,7 +296,7 @@ Issues and validates JWTs, exposes login, refresh, logout and `/api/me`, and pro
   - locked out → `LockedOut`;
   - success → a new token family.
 - Refresh:
-  - unknown or expired token → `InvalidToken`. A locked-out account is not checked: anyone who knows the e-mail can trigger a lockout with failed sign-ins, and that must not end an active session (S-10 can add "account disabled");
+  - unknown or expired token → `InvalidToken`. A locked-out account is not checked: anyone who knows the e-mail can trigger a lockout with failed sign-ins, and that must not end an active session (S-12 adds the check for an account blocked by staff, FR-027);
   - revoked token → revoke the whole family (reuse detection) and return `InvalidToken`;
   - valid → revoke the old token and issue a new one in the same family, valid 12 h from issue;
   - a concurrency conflict on `RevokedAt` (another request rotated the token first) → treat it as reuse: revoke the family and return `InvalidToken`.
@@ -544,7 +574,7 @@ None significant. Sign-in is one lookup by e-mail plus a password hash check (PB
 
 ## Migration Notes
 
-- `AddIdentityAndRefreshTokens` is additive: it creates the Identity tables and `RefreshTokens` and inserts three roles. Rolling back the API image leaves the tables, which the old code ignores.
+- `AddIdentityAndRefreshTokens` is additive: it creates schema `identity`, the Identity tables and `RefreshTokens` in it, and inserts three roles. It was regenerated once on the feature branch (2026-12-06) to add the schema, before it ever reached `main`. Rolling back the API image leaves the tables, which the old code ignores.
 - In production it is applied only by the `migrate` job in `deploy.yml`, never by hand.
 - Startup accounts are not in the migration. The seeder creates them from configuration, because passwords must not reach the repo.
 
@@ -552,7 +582,7 @@ None significant. Sign-in is one lookup by e-mail plus a password hash check (PB
 
 - Roadmap: `context/foundation/roadmap.md` (S-01, Change ID `resident-login`), GitHub issue #18
 - PRD: `context/foundation/prd.md` (FR-002, NFR, Access Control)
-- Stack decisions: `context/foundation/tech-stack.md` (`auth_strategy`, `ui_library`)
+- Stack decisions: `context/foundation/tech-stack.md` (`auth_strategy`, `accounts_module`, `ui_library`)
 - Previous change (database, migrations, tests): `context/changes/sql-walking-skeleton/plan.md`
 - Options with `ValidateOnStart` pattern: `src/ZgloszeniaWspolnoty.Infrastructure/DependencyInjection.cs:14-17`
 - Startup-without-config test pattern: `tests/ZgloszeniaWspolnoty.Api.IntegrationTests/DatabaseConfigurationTests.cs:11-17`
@@ -580,16 +610,21 @@ None significant. Sign-in is one lookup by e-mail plus a password hash check (PB
 
 #### Automated
 
-- [x] 2.1 Model matches migrations: `dotnet ef migrations has-pending-model-changes`
-- [x] 2.2 Migration applies locally: `dotnet ef database update`
-- [x] 2.3 Seeder tests pass: `dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~AccountSeederTests"`
-- [x] 2.4 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx`
-- [x] 2.5 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes`
+- [x] 2.1 Model matches migrations: `dotnet ef migrations has-pending-model-changes` — 88f424f
+- [x] 2.2 Migration applies locally: `dotnet ef database update` — 88f424f
+- [x] 2.3 Seeder tests pass: `dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~AccountSeederTests"` — 88f424f
+- [x] 2.4 All tests pass: `dotnet test ZgloszeniaWspolnoty.slnx` — 88f424f
+- [x] 2.5 Style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes` — 88f424f
+- [ ] 2.8 Schema amendment: regenerated migration matches the model: `dotnet ef migrations has-pending-model-changes`
+- [ ] 2.9 Schema amendment: regenerated migration applies locally after reverting to `InitialCreate`: `dotnet ef database update`
+- [ ] 2.10 Schema amendment: all tests pass: `dotnet test ZgloszeniaWspolnoty.slnx`
+- [ ] 2.11 Schema amendment: style check passes: `dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes`
 
 #### Manual
 
-- [x] 2.6 Migration review: only table and index creation plus the role inserts
-- [x] 2.7 Seeder logs show three accounts created on the first start and skipped on the second
+- [x] 2.6 Migration review: only table and index creation plus the role inserts — 88f424f
+- [x] 2.7 Seeder logs show three accounts created on the first start and skipped on the second — 88f424f
+- [ ] 2.12 Schema amendment: migration review shows `EnsureSchema("identity")`, every Identity table and `RefreshTokens` in `identity`, nothing new in `dbo`
 
 ### Phase 3: Authentication API
 
