@@ -26,7 +26,7 @@ milestone_status: open           # open | done
 - **Intent:** Mieszkaniec zgłasza usterkę i od razu widzi potwierdzenie, priorytet P1–P4 (lub „Do oceny”) i termin docelowy, a zarządca obsługuje zgłoszenie z listy posortowanej według pilności terminu. Wszystkie wymagania konieczne (must-have) z PRD są dostępne w publicznie wdrożonej aplikacji.
 - **Source materials:** `context/foundation/prd.md` (v1)
 - **Done when:** every F-NN and S-NN below is `done`.
-- **Scope anchors:** FR-001, FR-002, FR-003, FR-004, FR-005, FR-007, FR-009, FR-010, FR-013, FR-014, FR-015, FR-021, FR-023 (konieczne) + FR-022 (nice-to-have, w MVP po ścieżce głównej); US-01; Success Criteria „Przepływ MVP 1–8”.
+- **Scope anchors:** FR-001, FR-002, FR-003, FR-004, FR-005, FR-007, FR-009, FR-010, FR-013, FR-014, FR-015, FR-021, FR-023, FR-024, FR-025 (konieczne) + FR-022 (nice-to-have, w MVP po ścieżce głównej); US-01; Success Criteria „Przepływ MVP 1–8”.
 
 ## Vision recap
 
@@ -43,7 +43,7 @@ Zgłoszenia usterek we wspólnocie spływają dziś telefonicznie: gubią się, 
 | ID    | Change ID                  | Outcome (user can …)                                                                 | Prerequisites | PRD refs                         | Status   |
 | ----- | -------------------------- | ------------------------------------------------------------------------------------ | ------------- | -------------------------------- | -------- |
 | F-01  | sql-walking-skeleton       | (foundation) API łączy się z bazą lokalnie i w Azure; migracje wdrażane przez pipeline | —             | NFR (dostęp do danych wyłącznie dla uprawnionych ról), Success Criteria — Guardrails (nieusuwalność danych), Success Criteria (przepływ 1–8 działa end-to-end) | in-progress |
-| S-01  | resident-login             | mieszkaniec/zarządca/administracja loguje się na konto startowe i widzi swój ekran   | F-01          | FR-002, NFR (ścieżka mieszkańca wykonalna na telefonie), NFR (dostęp tylko dla uprawnionych ról), Access Control | proposed |
+| S-01  | resident-login             | mieszkaniec/zarządca/administracja loguje się na konto startowe i widzi swój ekran   | F-01          | FR-002, NFR (ścieżka mieszkańca wykonalna na telefonie), NFR (dostęp tylko dla uprawnionych ról), Access Control | in-progress |
 | S-02  | submit-ticket-with-priority| mieszkaniec wysyła zgłoszenie i widzi potwierdzenie, P1–P4/„Do oceny” oraz termin   | S-01          | US-01, FR-003, FR-004, FR-005, NFR (potwierdzenie akcji natychmiast), NFR (telefon) | blocked  |
 | S-03  | safety-card-on-submit      | mieszkaniec widzi kartę bezpieczeństwa przy zgłoszeniu z atrybutem zagrożenia        | S-02          | US-01, FR-021 | proposed |
 | S-04  | community-ticket-list      | mieszkaniec przegląda zgłoszenia wspólnoty ze statusami, bez tożsamości i miejsca   | S-02          | US-01, FR-007, FR-015, NFR (telefon), NFR (dostęp tylko dla uprawnionych ról) | proposed |
@@ -52,7 +52,7 @@ Zgłoszenia usterek we wspólnocie spływają dziś telefonicznie: gubią się, 
 | S-07  | manager-status-change      | zarządca zmienia status zgłoszenia, a mieszkaniec widzi nowy status                  | S-04, S-05    | US-01, FR-010, Success Criteria — Guardrails (nic nie zmienia stanu bez śladu) | proposed |
 | S-08  | priority-correction        | zarządca koryguje priorytet lub ocenia „Do oceny”, ze śladem kto/kiedy/z czego na co | S-05          | FR-014, Success Criteria — Guardrails (przewidywalność SLA, nic bez śladu) | proposed |
 | S-09  | assisted-ticket-entry      | pracownik administracji wprowadza zgłoszenie w imieniu mieszkańca                     | S-02          | FR-013 | proposed |
-| S-10  | account-creation           | zarządca lub pracownik administracji zakłada konto mieszkańca                         | S-01          | FR-001, Access Control | proposed |
+| S-10  | account-creation           | zarządca lub pracownik administracji zakłada konto mieszkańca i resetuje hasło; użytkownik resetuje hasło linkiem z e-maila | S-01          | FR-001, FR-024, FR-025, Access Control | proposed |
 | S-11  | ai-triage-suggestion       | zarządca prosi o podpowiedź AI dla „Do oceny” i stosuje ją jednym kliknięciem         | S-08          | FR-022, NFR (niedostępność AI nie blokuje innych funkcji; postęp przy ~2 s) | proposed |
 
 ## Streams
@@ -107,7 +107,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Unknowns:**
   - Jak przygotować konta startowe dla wdrożenia produkcyjnego (kto podaje listę mieszkańców, jak przekazać pierwsze hasła)? — Owner: user. Block: no.
 - **Risk:** Pierwszy ekran użytkownika, więc tu wchodzą nowy układ UI i role. Zakładanie kont (FR-001) jest celowo osobno w S-10, żeby nie opóźniać north star.
-- **Status:** proposed
+- **Status:** in-progress
 
 ### S-02: Zgłoszenie z priorytetem i terminem docelowym (north star)
 
@@ -209,16 +209,17 @@ Foundations below assume these are present and do NOT re-scaffold them.
 - **Risk:** Zamyka obawę o adopcję wśród osób, które nie będą się logować. Korzysta z tej samej reguły co S-02, więc ryzyko jest głównie w uprawnieniach roli.
 - **Status:** proposed
 
-### S-10: Zakładanie kont mieszkańców
+### S-10: Zakładanie kont mieszkańców i reset hasła
 
-- **Outcome:** Zarządca lub pracownik administracji zakłada konto mieszkańca w aplikacji, a mieszkaniec może się na nie zalogować. Samodzielnej rejestracji nie ma.
+- **Outcome:** Zarządca lub pracownik administracji zakłada konto mieszkańca w aplikacji, a mieszkaniec może się na nie zalogować. Samodzielnej rejestracji nie ma. Administracja może zresetować hasło dowolnego mieszkańca. Użytkownik, który zapomniał hasła, podaje swój e-mail i dostaje unikatowy link do ustawienia nowego hasła, ważny 10 minut i jednorazowy.
 - **Change ID:** account-creation
-- **PRD refs:** FR-001, Access Control
+- **PRD refs:** FR-001, FR-024, FR-025, Access Control
 - **Prerequisites:** S-01
 - **Parallel with:** S-02, S-03, S-04, S-05, S-06, S-07, S-08, S-09, S-11
-- **Blockers:** —
-- **Unknowns:** —
-- **Risk:** Konta startowe z S-01 wystarczają do testów przepływu, więc ten plaster nie blokuje north star. Musi jednak zdążyć przed wdrożeniem dla prawdziwych mieszkańców.
+- **Blockers:** Link resetu wymaga konta usługi e-mail ze zweryfikowaną domeną nadawcy, tak samo jak S-06. Zakładanie kont i reset przez administrację tego nie potrzebują.
+- **Unknowns:**
+  - Link resetu wymaga trwałych kluczy Data Protection (np. w bazie), inaczej restart kontenera unieważnia wysłane linki. S-01 świadomie ich nie utrwala. — Owner: plan S-10. Block: no.
+- **Risk:** Konta startowe z S-01 wystarczają do testów przepływu, więc ten plaster nie blokuje north star. Musi jednak zdążyć przed wdrożeniem dla prawdziwych mieszkańców, bo do tego czasu zapomniane hasło nie ma w produkcji ścieżki naprawy. Formularz „nie pamiętam hasła” musi odpowiadać tak samo dla istniejącego i nieistniejącego e-maila, żeby nie ujawniać, kto ma konto.
 - **Status:** proposed
 
 ### S-11: Podpowiedź AI dla zgłoszeń „Do oceny”
@@ -247,7 +248,7 @@ Foundations below assume these are present and do NOT re-scaffold them.
 | S-07       | [#24](https://github.com/msdevpl/10xDevs4/issues/24) | manager-status-change       | Manager changes ticket status, resident sees it                    | no                    | Czeka na S-04, S-05 |
 | S-08       | [#25](https://github.com/msdevpl/10xDevs4/issues/25) | priority-correction         | Manager corrects priority with audit trail                         | no                    | Czeka na S-05 |
 | S-09       | [#26](https://github.com/msdevpl/10xDevs4/issues/26) | assisted-ticket-entry       | Staff enters a ticket on behalf of a resident                      | no                    | Czeka na S-02 |
-| S-10       | [#27](https://github.com/msdevpl/10xDevs4/issues/27) | account-creation            | Staff creates resident accounts                                    | no                    | Czeka na S-01 |
+| S-10       | [#27](https://github.com/msdevpl/10xDevs4/issues/27) | account-creation            | Staff creates resident accounts; password reset by staff and by e-mail link | no                    | Czeka na S-01; reset e-mailem czeka na konto e-mail (jak S-06) |
 | S-11       | [#28](https://github.com/msdevpl/10xDevs4/issues/28) | ai-triage-suggestion        | AI triage suggestion for unclassified tickets                      | no                    | Czeka na S-08 i zasób Azure OpenAI (EU) |
 
 ## Open Roadmap Questions

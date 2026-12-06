@@ -98,7 +98,6 @@ az containerapp exec -n $APP -g $RG                                       # shel
 
 - **`maxReplicas > 1` needs session affinity** (or Azure SignalR Service) **in the same PR** (CLAUDE.md). Keep `maxReplicas=1` for the MVP.
 - **Keep EF migrations additive.** A rollback runs the old code against the new schema. Drop or rename a column only with a human-approved expand/contract split.
-- A browser tab holding a SignalR WebSocket keeps one replica running. That costs about $10–15/month if a tab is open 24/7; `minReplicas=1` is a 🤝 decision.
 - An unchanged image tag creates no new revision, so always deploy with a SHA tag.
 - The first request after scale-to-zero can take 10–50 s.
 - OIDC: the job presents the subject `repo:msdevpl@128752254/10xDevs4@1472444586:environment:production`. Both credentials (`gh-production`, `gh-production-ids`) exist on the Entra app `gh-zgloszenia-deploy-mvp`.

@@ -1,7 +1,5 @@
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using ZgloszeniaWspolnoty.Api.Weather;
-using ZgloszeniaWspolnoty.Contracts;
 using ZgloszeniaWspolnoty.Infrastructure;
 using ZgloszeniaWspolnoty.Infrastructure.Persistence;
 
@@ -27,19 +25,6 @@ builder.Services.AddHealthChecks()
 builder.Services.Configure<HealthCheckServiceOptions>(options =>
     options.Registrations.Single(r => r.Name == "database").Timeout = TimeSpan.FromSeconds(8));
 
-// Sample weather data: a background service regenerates it every
-// WeatherForecast:RefreshIntervalSeconds; the controller serves the latest snapshot.
-builder.Services.AddOptions<WeatherForecastOptions>()
-    .BindConfiguration(WeatherForecastOptions.SectionName)
-    .ValidateDataAnnotations()
-    .ValidateOnStart();
-builder.Services.AddSingleton<WeatherForecastStore>();
-builder.Services.AddHostedService<WeatherForecastRefreshService>();
-
-// Real-time push to the client (WeatherHub). Note for Azure Container Apps: with more than
-// one replica, enable sticky sessions or move to Azure SignalR Service (see tech-stack.md).
-builder.Services.AddSignalR();
-
 // The Blazor WASM client is deployed separately (different origin), so the browser
 // needs CORS permission to call this API. Allowed origins come from configuration
 // (Cors:AllowedOrigins): localhost in appsettings.Development.json, the real client
@@ -51,7 +36,8 @@ builder.Services.AddCors(options =>
         .WithOrigins(allowedOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod()
-        // Required by SignalR for cross-origin connections (negotiate + transport requests).
+        // Kept for the planned SignalR (tech-stack.md), which needs credentials on cross-origin
+        // negotiate and transport requests.
         .AllowCredentials()));
 
 // Azure Container Apps terminates TLS at its ingress (Envoy) and forwards plain HTTP with
@@ -82,8 +68,6 @@ app.UseCors(ClientCorsPolicy);
 app.UseAuthorization();
 
 app.MapControllers();
-
-app.MapHub<WeatherHub>("/" + WeatherHubContract.Path);
 
 // 200 "Healthy" when the API and the database are ready, 503 "Unhealthy" when a registered
 // check fails. The plain-text body is what the client and the probes rely on; keep it.

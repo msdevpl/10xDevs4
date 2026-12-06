@@ -2,12 +2,12 @@
 
 ## Project
 
-"Zgłoszenia Wspólnoty": a web app where residents of a housing community report faults and the manager handles them (priority P1–P4, SLA deadline, status). Early MVP, deadline 2027-01-10. The solution is currently a Clean Architecture skeleton plus a demo *Weather* page with SignalR live updates. Business features are not built yet. Requirements live in context/foundation/prd.md, and stack decisions with their reasons in context/foundation/tech-stack.md. README and UI text are in Polish. Code, comments and commit messages are in English.
+"Zgłoszenia Wspólnoty": a web app where residents of a housing community report faults and the manager handles them (priority P1–P4, SLA deadline, status). Early MVP, deadline 2027-01-10. The solution is currently a deployed Clean Architecture skeleton (API, client, Azure SQL). Business features are not built yet. Requirements live in context/foundation/prd.md, and stack decisions with their reasons in context/foundation/tech-stack.md. README and UI text are in Polish. Code, comments and commit messages are in English.
 
 ## Git workflow
 
 - Never commit to or push `main`. Work on a feature branch, open a PR, and leave merging to the user.
-- Commit messages: imperative, sentence case, no prefix (e.g. `Push live weather updates to the client via SignalR`). Put details in a bullet list in the body.
+- Commit messages: imperative, sentence case, no prefix (e.g. `Check the database in the health endpoint`). Put details in a bullet list in the body.
 
 ## Conventions and tripwires
 
@@ -24,7 +24,7 @@
 dotnet build ZgloszeniaWspolnoty.slnx
 dotnet test ZgloszeniaWspolnoty.slnx
 dotnet test tests/ZgloszeniaWspolnoty.Api.IntegrationTests
-dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~WeatherHubTests"   # single class/test
+dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~HealthEndpointTests"   # single class/test
 dotnet format ZgloszeniaWspolnoty.slnx --verify-no-changes                           # style check against .editorconfig
 ```
 
@@ -54,10 +54,10 @@ A running API locks files in `bin/`. Stop it before building or testing from the
 
 ## Architecture
 
-- **Two separately deployed services.** The API (Azure Container Apps) and the Blazor WASM standalone client (Azure Static Web Apps) run on different origins. The client gets the API URL from `ApiBaseAddress` in `Client/wwwroot/appsettings*.json` and fails fast if it is missing. The API allows client origins through `Cors:AllowedOrigins`. The CORS policy calls `AllowCredentials()` because SignalR needs it. Don't reintroduce API-hosts-client: it was removed on purpose.
+- **Two separately deployed services.** The API (Azure Container Apps) and the Blazor WASM standalone client (Azure Static Web Apps) run on different origins. The client gets the API URL from `ApiBaseAddress` in `Client/wwwroot/appsettings*.json` and fails fast if it is missing. The API allows client origins through `Cors:AllowedOrigins`. The CORS policy calls `AllowCredentials()` because the planned SignalR hubs need it. Don't reintroduce API-hosts-client: it was removed on purpose.
 - **Dependency direction:** `Api → Application → Domain`, `Api → Infrastructure`, and `Client`, `Application`, `Api` → `Contracts`. `Domain` has no external dependencies. Domain rules (priority, SLA, duplicate detection) belong there.
 - **Deliberately not used:** MediatR, full CQRS, and a generic repository over EF Core. Use EF Core directly from Infrastructure behind Application interfaces.
-- **`Contracts`** holds the DTOs and SignalR client interfaces that both API and client use, so the two sides can't drift. A hub is `Hub<IXxxClient>`, and its route constant (e.g. `WeatherHubContract.Path`) lives next to the interface in Contracts. The Weather slice is the reference pattern: `Api/Weather/` (options + `ValidateOnStart`, singleton store, `BackgroundService` broadcasting through `IHubContext<THub, TClient>`) → `Contracts/IWeatherClient.cs` → `Client/Pages/Weather.razor`.
+- **`Contracts`** holds the DTOs and SignalR client interfaces that both API and client use, so the two sides can't drift. A hub is `Hub<IXxxClient>`, and its route constant (e.g. `XxxHubContract.Path`) lives next to the interface in Contracts. Server code pushes to clients through `IHubContext<THub, TClient>`.
 - **Health:** `GET /health` is the readiness probe. The client's `ApiStatusAlert` uses it. Register dependency checks (e.g. a DbContext check) in `Program.cs`.
 - **UI:** MudBlazor (MIT) is the only component library for the client (decision 2026-12-04, reasons in tech-stack.md). Build new UI from MudBlazor components (`MudDataGrid` for lists, `MudForm`/`EditForm` with DataAnnotations, `MudDialog`, `MudChip` for P1–P4) instead of Bootstrap classes or hand-written CSS. Don't add Tailwind or a second component library. Keep the package version pinned in the Client csproj, and don't upgrade the major version before the MVP deadline.
 - **AI provider:** production always uses Azure OpenAI in the EU (ticket descriptions may contain personal data). The provider is configuration behind `IChatClient` (`Ai:Provider` = `AzureOpenAI` | `OpenAICompatible`, plus `Ai:Endpoint`, `Ai:Model`, key in user-secrets). OpenRouter is allowed only in Development, with synthetic ticket descriptions, never real resident data. Don't add LiteLLM or another AI gateway in the MVP. Decision and reasons in tech-stack.md.
@@ -67,8 +67,8 @@ A running API locks files in `bin/`. Stop it before building or testing from the
 
 ## Tests
 
-- xUnit. API integration tests use `WebApplicationFactory<Program>` in memory, so no running API is needed. Override config with `WithWebHostBuilder(b => b.UseSetting(...))`. Example: `RefreshIntervalSeconds=1` in `WeatherHubTests`.
-- SignalR in tests: TestServer has no real sockets. Connect with `HttpMessageHandlerFactory = _ => server.CreateHandler()` and `HttpTransportType.LongPolling`.
+- xUnit. API integration tests use `WebApplicationFactory<Program>` in memory, so no running API is needed. Override config with `WithWebHostBuilder(b => b.UseSetting(...))`. Example: `ConnectionStrings:Default` in `HealthEndpointTests`.
+- SignalR in tests, when a hub returns: TestServer has no real sockets. Connect with `HttpMessageHandlerFactory = _ => server.CreateHandler()` and `HttpTransportType.LongPolling`.
 
 <!-- BEGIN @przeprogramowani/10x-cli -->
 

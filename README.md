@@ -4,7 +4,7 @@ Aplikacja webowa do zgłaszania i obsługi usterek we wspólnocie mieszkaniowej.
 
 Dziś zgłoszenia trafiają do zarządcy głównie telefonicznie: nie zostawiają śladu, gubią się, ta sama awaria jest zgłaszana wiele razy, a mieszkaniec nie wie, kiedy ktoś się nią zajmie. Aplikacja daje każdemu zgłoszeniu trwały zapis, priorytet P1–P4, termin reakcji (SLA) i widoczny status.
 
-> **Status:** wczesny etap MVP (termin: 2027-01-10). W repozytorium jest szkielet rozwiązania (Clean Architecture) oraz strona demonstracyjna *Weather* z aktualizacjami na żywo przez SignalR. Funkcje biznesowe opisane niżej są w trakcie realizacji.
+> **Status:** wczesny etap MVP (termin: 2027-01-10). W repozytorium jest szkielet rozwiązania (Clean Architecture) wdrożony w Azure, z bazą danych Azure SQL. Funkcje biznesowe opisane niżej są w trakcie realizacji.
 
 ## Najważniejsze funkcje (MVP)
 
@@ -35,7 +35,7 @@ Pełne wymagania: [`context/foundation/prd.md`](context/foundation/prd.md).
 | Frontend | Blazor WebAssembly (standalone) |
 | Komponenty UI | MudBlazor (MIT, Material Design), zastępuje Bootstrapa z szablonu *(planowane)* |
 | Kontrakt API | projekt `Contracts`, wspólne DTO dla API i klienta |
-| Aktualizacje na żywo | ASP.NET Core SignalR (silnie typowane huby) |
+| Aktualizacje na żywo | ASP.NET Core SignalR (silnie typowane huby) *(planowane)* |
 | Baza danych | Azure SQL / SQL Server, EF Core *(planowane)* |
 | Uwierzytelnianie | ASP.NET Core Identity + własne tokeny JWT z odświeżaniem *(planowane)* |
 | AI | Azure OpenAI (UE) przez `Microsoft.Extensions.AI`, podpowiedź triage; dostawca wybierany w konfiguracji, OpenRouter tylko lokalnie do porównywania modeli na danych syntetycznych *(planowane)* |
@@ -48,7 +48,7 @@ Uzasadnienie wyboru: [`context/foundation/tech-stack.md`](context/foundation/tec
 
 ## Architektura
 
-API i klient to **dwie niezależne usługi** działające pod różnymi adresami. Klient komunikuje się z API przez HTTP (CORS) i SignalR.
+API i klient to **dwie niezależne usługi** działające pod różnymi adresami. Klient komunikuje się z API przez HTTP (CORS). Aktualizacje na żywo przez SignalR są planowane.
 
 Rozwiązanie stosuje pragmatyczną Clean Architecture, a zależności wskazują do środka:
 
@@ -66,7 +66,7 @@ Client ──► Contracts ◄── Application, Api
 
 ```
 src/
-  ZgloszeniaWspolnoty.Api             Web API, kontrolery, huby SignalR, composition root
+  ZgloszeniaWspolnoty.Api             Web API, kontrolery, composition root
   ZgloszeniaWspolnoty.Application     przypadki użycia, interfejsy
   ZgloszeniaWspolnoty.Domain          encje i reguły domenowe
   ZgloszeniaWspolnoty.Infrastructure  EF Core, Identity, integracje zewnętrzne
@@ -155,8 +155,6 @@ Przydatne adresy API:
 | Adres | Opis |
 |---|---|
 | `GET /health` | stan API i połączenia z bazą danych (`Healthy` albo `Unhealthy` z kodem 503), z niego korzysta klient |
-| `GET /weatherforecast` | dane demonstracyjne |
-| `/hubs/weather` | hub SignalR, co kilka sekund wysyła nowe dane |
 | `/openapi/v1.json` | opis API (tylko w trybie Development) |
 
 ## Testy
@@ -164,7 +162,7 @@ Przydatne adresy API:
 ```bash
 dotnet test ZgloszeniaWspolnoty.slnx                                  # wszystkie
 dotnet test tests/ZgloszeniaWspolnoty.Api.IntegrationTests            # tylko integracyjne
-dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~WeatherHubTests"
+dotnet test ZgloszeniaWspolnoty.slnx --filter "FullyQualifiedName~HealthEndpointTests"
 ```
 
 Testy integracyjne uruchamiają API w pamięci, więc nie trzeba go wcześniej startować. Jeśli API działa z tego samego katalogu, zatrzymaj je przed buildem, bo blokuje pliki w `bin/`.
@@ -174,7 +172,6 @@ Testy integracyjne uruchamiają API w pamięci, więc nie trzeba go wcześniej s
 | Klucz | Gdzie | Opis |
 |---|---|---|
 | `Cors:AllowedOrigins` | `Api/appsettings*.json` | adresy klienta, które mogą wywoływać API |
-| `WeatherForecast:RefreshIntervalSeconds` | `Api/appsettings.json` | co ile sekund generowane są nowe dane demonstracyjne (domyślnie 5) |
 | `ApiBaseAddress` | `Client/wwwroot/appsettings*.json` | adres API używany przez klienta |
 | `ConnectionStrings:Default` | lokalnie `dotnet user-secrets`, w produkcji sekret Container Apps (`ConnectionStrings__Default`) | connection string do bazy SQL Server / Azure SQL |
 
